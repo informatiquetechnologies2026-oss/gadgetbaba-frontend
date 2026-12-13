@@ -1,5 +1,41 @@
+import { Link } from "react-router-dom";
 import { footerColumns } from "../../data/home";
 import Logo from "../ui/Logo";
+
+const destinations = {
+  Mobiles: "/c/mobiles",
+  Laptops: "/c/laptops",
+  Tablets: "/c/tablets",
+  Audio: "/c/audio",
+  "TV & Appliances": "/c/tv",
+  Cameras: "/c/cameras",
+  Gaming: "/c/gaming",
+  Accessories: "/c/accessories",
+  "Home & Lifestyle": "/c/home-lifestyle",
+  Deals: "/c/deals",
+  "Help Center": "/help",
+  "Track Order": "/track",
+  "Return & Refund": "/help#returns",
+  "Shipping Policy": "/help#shipping",
+  "Terms & Conditions": "/help#terms",
+  "Privacy Policy": "/help#privacy",
+  "Contact Us": "/help#contact",
+  FAQs: "/help#faqs",
+  "Become a Seller": "http://localhost:5176/register",
+  "Seller Login": "http://localhost:5176/login",
+  "Seller Guide": "/help#sellers",
+  "Commission & Fees": "/help#sellers",
+  "Seller Support": "/help#sellers",
+};
+
+function footerTo(href) {
+  if (href.startsWith("/#")) return { pathname: "/", hash: href.slice(2) };
+  if (href.includes("#")) {
+    const [pathname, hash] = href.split("#");
+    return { pathname, hash };
+  }
+  return href;
+}
 
 const socials = [
   { label: "Facebook", path: "M14 8h2V5h-2c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h2.2l.8-3H13V9c0-.6.4-1 1-1Z" },
@@ -37,7 +73,11 @@ export default function Footer() {
             <ul>
               {column.links.map((link) => (
                 <li key={link}>
-                  <a href="#top">{link}</a>
+                  {String(destinations[link] || "/").startsWith("http") ? (
+                    <a href={destinations[link]}>{link}</a>
+                  ) : (
+                    <Link to={footerTo(destinations[link] || "/")}>{link}</Link>
+                  )}
                 </li>
               ))}
             </ul>

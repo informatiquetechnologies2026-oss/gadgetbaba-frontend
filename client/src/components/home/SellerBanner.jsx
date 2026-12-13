@@ -21,7 +21,7 @@ export default function SellerBanner() {
               <li><Icon name="check" /> Low Commission</li>
               <li><Icon name="check" /> Dedicated Support</li>
             </ul>
-            <a className="btn" href="#sell">
+            <a className="btn" href="http://localhost:5176/register">
               Become a Seller
               <Icon name="arrow" />
             </a>

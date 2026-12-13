@@ -1,42 +1,36 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cartPerks, suggestions } from "../../data/cart";
+import { quoteCoupon } from "../../data/catalog";
 import { useStore } from "../../context/StoreContext";
+import { cartTotals } from "../../utils/pricing";
 import { formatInr } from "../../utils/currency";
 import Icon from "../ui/Icons";
 import Shot from "../ui/Shot";
 
-const DESIGN_SUBTOTAL = 65497;
-const DESIGN_DISCOUNT = 14501;
-
 export default function CartPage() {
   const navigate = useNavigate();
-  const { cart, count, wishlist, addToCart, removeFromCart, setQty, saveForLater, toggleWishlist, openAuth, user, notify } = useStore();
-  const [coupon, setCoupon] = useState("");
+  const { cart, count, wishlist, addToCart, removeFromCart, setQty, saveForLater, toggleWishlist, openAuth, user, couponCode, applyCoupon, clearCoupon } = useStore();
+  const [coupon, setCoupon] = useState(couponCode);
   const [couponNote, setCouponNote] = useState("");
+  const [noteOk, setNoteOk] = useState(false);
+  const totals = cartTotals(cart, couponCode);
 
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const discount = subtotal ? Math.round((subtotal * DESIGN_DISCOUNT) / DESIGN_SUBTOTAL) : 0;
-  const total = Math.max(subtotal - discount, 0);
-
-  const applyCoupon = (event) => {
+  const onApply = (event) => {
     event.preventDefault();
-    if (!coupon.trim()) {
-      setCouponNote("Enter a coupon code.");
-      return;
-    }
-    setCouponNote(`Coupon ${coupon.trim().toUpperCase()} applied.`);
-    notify("Coupon applied");
+    const quote = quoteCoupon(coupon, totals.subtotal);
+    setCouponNote(quote.message);
+    setNoteOk(quote.ok);
+    if (quote.ok) applyCoupon(coupon, totals.subtotal);
   };
 
   const checkout = () => {
     if (!cart.length) return;
     if (!user) {
-      openAuth("login");
-      notify("Login to continue to checkout");
+      openAuth("login", "/checkout");
       return;
     }
-    notify("Proceeding to checkout");
+    navigate("/checkout");
   };
 
   return (
@@ -107,13 +101,19 @@ export default function CartPage() {
             <h2>Order Summary</h2>
             <dl>
               <div>
-                <dt>Subtotal ({count} items)</dt>
-                <dd>{formatInr(subtotal)}</dd>
+                <dt>MRP ({count} items)</dt>
+                <dd>{formatInr(totals.mrp)}</dd>
               </div>
               <div>
                 <dt>Discount</dt>
-                <dd className="is-green">-{formatInr(discount)}</dd>
+                <dd className="is-green">-{formatInr(totals.savings)}</dd>
               </div>
+              {totals.discount ? (
+                <div>
+                  <dt>Coupon {couponCode}</dt>
+                  <dd className="is-green">-{formatInr(totals.discount)}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt>Delivery Charge</dt>
                 <dd className="is-green">FREE</dd>
@@ -124,27 +124,32 @@ export default function CartPage() {
                 <strong>Total Amount</strong>
                 <small>Inclusive of all taxes</small>
               </div>
-              <strong>{formatInr(total)}</strong>
+              <strong>{formatInr(totals.total)}</strong>
             </div>
             <button className="btn btn--block" type="button" onClick={checkout} disabled={!cart.length}>
               Proceed to Checkout
               <Icon name="arrow" />
             </button>
 
-            <form className="coupon" onSubmit={applyCoupon}>
+            <form className="coupon" onSubmit={onApply}>
               <p>
                 <Icon name="tag" /> Have a Coupon Code?
               </p>
-              <div>
+              <div className="coupon__row">
                 <input
                   value={coupon}
                   onChange={(event) => setCoupon(event.target.value)}
-                  placeholder="Enter coupon code"
+                  placeholder="Coupon code"
                   aria-label="Coupon code"
                 />
                 <button type="submit">Apply</button>
               </div>
-              {couponNote ? <small>{couponNote}</small> : null}
+              {couponNote ? <small className={noteOk ? "" : "is-bad"}>{couponNote}</small> : null}
+              {couponCode ? (
+                <button className="text-link" type="button" onClick={clearCoupon}>
+                  Remove coupon
+                </button>
+              ) : null}
             </form>
 
             <div className="safe-pay">

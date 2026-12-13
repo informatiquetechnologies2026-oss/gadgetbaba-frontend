@@ -1,5 +1,5 @@
 import { suggestions } from "./cart";
-import { deals } from "./home";
+import { categoryName, catalog as listing } from "./catalog";
 import { photos } from "./photos";
 
 const related = [
@@ -165,16 +165,14 @@ export const iphoneProduct = {
   related,
 };
 
-const catalog = [...deals, ...suggestions, ...related];
-
 export function getProduct(id) {
   if (!id || id === iphoneProduct.id) return iphoneProduct;
-  const item = catalog.find((entry) => entry.id === id);
+  const item = listing.find((entry) => entry.id === id);
   if (!item) return null;
   return {
     ...iphoneProduct,
     id: item.id,
-    brand: item.name.split(" ")[0],
+    brand: item.brand,
     name: item.name,
     tagline: "Genuine product from a verified GadgetBaba seller.",
     rating: item.rating || 4.4,
@@ -185,7 +183,7 @@ export function getProduct(id) {
     emi: "No Cost EMI available",
     crumbs: [
       { label: "Home", href: "/" },
-      { label: "Deals", href: "/#deals" },
+      { label: categoryName(item.category), href: `/c/${item.category}` },
       { label: item.name, href: `/product/${item.id}` },
     ],
     colors: [{ id: "default", label: "Default", hex: "#f3f4f6", image: item.image }],
@@ -219,6 +217,9 @@ export function getProduct(id) {
       { q: "Is this a genuine product?", a: "Yes. GadgetBaba sellers are verified and products are original." },
       { q: "What is the return window?", a: "You can request a return within 7 days of delivery." },
     ],
-    related: related.filter((entry) => entry.id !== item.id),
+    related: (listing.filter((entry) => entry.category === item.category && entry.id !== item.id).length
+      ? listing.filter((entry) => entry.category === item.category && entry.id !== item.id)
+      : listing.filter((entry) => entry.id !== item.id)
+    ).slice(0, 5),
   };
 }

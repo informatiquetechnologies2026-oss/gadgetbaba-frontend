@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { featured } from "../../data/home";
 import Icon from "../ui/Icons";
 import Shot from "../ui/Shot";
@@ -17,13 +18,13 @@ export default function FeaturedCategories() {
         </div>
         <div className="featured__grid">
           {featured.map((item) => (
-            <a className="feature" id={`featured-${item.id}`} key={item.id} href={`#${item.id}`}>
+            <Link className="feature" id={`featured-${item.id}`} key={item.id} to={`/c/${item.id}`}>
               <span className="feature__art">
                 <Shot src={item.image} alt="" />
               </span>
               <strong>{item.title}</strong>
               <span>{item.text}</span>
-            </a>
+            </Link>
           ))}
         </div>
       </div>

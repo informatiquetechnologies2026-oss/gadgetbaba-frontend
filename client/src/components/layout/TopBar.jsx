@@ -1,4 +1,10 @@
+import { Link } from "react-router-dom";
 import { topLinks } from "../../data/home";
+
+function topTo(href) {
+  if (href.startsWith("/#")) return { pathname: "/", hash: href.slice(2) };
+  return href;
+}
 
 export default function TopBar() {
   return (
@@ -7,9 +13,11 @@ export default function TopBar() {
         <p>India's Trusted Electronics Marketplace</p>
         <div className="topbar__links">
           {topLinks.map((link) => (
-            <a key={link.label} href={link.href}>
-              {link.label}
-            </a>
+            link.href.startsWith("http") ? (
+              <a key={link.label} href={link.href}>{link.label}</a>
+            ) : (
+              <Link key={link.label} to={topTo(link.href)}>{link.label}</Link>
+            )
           ))}
           <span className="topbar__lang">
             EN

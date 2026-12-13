@@ -1,23 +1,23 @@
 import { photos } from "./photos";
 
 export const topLinks = [
-  { label: "Track Order", href: "#track-order" },
-  { label: "Become a Seller", href: "#sell" },
-  { label: "Help Center", href: "#help" },
+  { label: "Track Order", href: "/track" },
+  { label: "Become a Seller", href: "http://localhost:5176/register" },
+  { label: "Help Center", href: "/help" },
 ];
 
 export const navLinks = [
-  { label: "Mobiles", href: "#mobiles" },
-  { label: "Laptops", href: "#laptops" },
-  { label: "Audio", href: "#audio" },
-  { label: "Smart Watches", href: "#smart-watches" },
-  { label: "Tablets", href: "#tablets" },
-  { label: "TV & Appliances", href: "#tv" },
-  { label: "Cameras", href: "#cameras" },
-  { label: "Gaming", href: "#gaming" },
-  { label: "Accessories", href: "#accessories" },
-  { label: "Home & Lifestyle", href: "#home-lifestyle" },
-  { label: "Deals", href: "#deals" },
+  { label: "Mobiles", href: "/c/mobiles" },
+  { label: "Laptops", href: "/c/laptops" },
+  { label: "Audio", href: "/c/audio" },
+  { label: "Smart Watches", href: "/c/smart-watches" },
+  { label: "Tablets", href: "/c/tablets" },
+  { label: "TV & Appliances", href: "/c/tv" },
+  { label: "Cameras", href: "/c/cameras" },
+  { label: "Gaming", href: "/c/gaming" },
+  { label: "Accessories", href: "/c/accessories" },
+  { label: "Home & Lifestyle", href: "/c/home-lifestyle" },
+  { label: "Deals", href: "/c/deals" },
 ];
 
 export const categories = [
@@ -41,7 +41,7 @@ export const heroSlides = [
     accentLine: 1,
     subtitle: "Latest Technology | Best Prices | Trusted Sellers",
     cta: "Shop Now",
-    href: "#deals",
+    href: "/c/deals",
   },
   {
     id: "deals",
@@ -50,7 +50,7 @@ export const heroSlides = [
     accentLine: 1,
     subtitle: "Grab the best offers on your favourite gadgets.",
     cta: "View All Deals",
-    href: "#deals",
+    href: "/c/deals",
   },
   {
     id: "phones",
@@ -59,7 +59,7 @@ export const heroSlides = [
     accentLine: 1,
     subtitle: "Top Brands | Best Deals | Trusted Sellers",
     cta: "Shop Mobiles",
-    href: "#mobiles",
+    href: "/c/mobiles",
   },
 ];
 
@@ -74,7 +74,7 @@ export const promos = {
   top: [
     {
       id: "phones",
-      href: "#mobiles",
+      href: "/c/mobiles",
       tone: "cream",
       title: "Latest Smartphones",
       text: "Top Brands. Best Deals. Upgrade Today.",
@@ -83,7 +83,7 @@ export const promos = {
     },
     {
       id: "laptops",
-      href: "#laptops",
+      href: "/c/laptops",
       tone: "dark",
       title: "Powerful Laptops for Every Need",
       text: "Work | Study | Play | Create",
@@ -94,7 +94,7 @@ export const promos = {
   bottom: [
     {
       id: "audio",
-      href: "#audio",
+      href: "/c/audio",
       tone: "light",
       title: "Audio",
       text: "Feel the Real Sound",
@@ -103,7 +103,7 @@ export const promos = {
     },
     {
       id: "watches",
-      href: "#smart-watches",
+      href: "/c/smart-watches",
       tone: "sand",
       title: "Smart Watches",
       text: "Track More. Do More.",
@@ -112,7 +112,7 @@ export const promos = {
     },
     {
       id: "gaming",
-      href: "#gaming",
+      href: "/c/gaming",
       tone: "dark",
       title: "Gaming Zone",
       text: "Level Up Your Game",
