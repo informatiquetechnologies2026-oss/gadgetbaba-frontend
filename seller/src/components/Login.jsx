@@ -49,7 +49,7 @@ export default function Login() {
           <h1>Sell gadgets. Track every order.</h1>
           <p>Catalog, dispatch and KYC for approved GadgetBaba vendors. Demo only — nothing is sent to a server.</p>
         </div>
-        <p className="login__note">Admin review lives in the admin portal on port 5177. The two demos do not share data.</p>
+        <p className="login__note">KYC is reviewed in the admin portal. The two demos do not share data.</p>
       </section>
       <section className="login__panel">
         <h2>{registerMode ? "Create a seller account" : "Seller login"}</h2>

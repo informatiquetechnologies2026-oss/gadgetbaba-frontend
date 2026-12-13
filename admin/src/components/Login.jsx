@@ -40,7 +40,7 @@ export default function Login() {
           <h1>One desk. Every role.</h1>
           <p>Super Admin, KYC, orders, catalog, revenue and onboarding share this panel. The menu follows the role.</p>
         </div>
-        <p className="login__note">Demo only. Any password works. Seller data on port 5176 is a separate browser store.</p>
+        <p className="login__note">Demo only. Any password works. Seller portal data is a separate browser store.</p>
       </section>
       <section className="login__panel">
         <h2>Admin login</h2>

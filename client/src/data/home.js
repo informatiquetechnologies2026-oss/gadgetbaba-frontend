@@ -1,8 +1,9 @@
 import { photos } from "./photos";
+import { sellerRegisterUrl } from "../utils/sellerUrl";
 
 export const topLinks = [
   { label: "Track Order", href: "/track" },
-  { label: "Become a Seller", href: "http://localhost:5176/register" },
+  { label: "Become a Seller", href: sellerRegisterUrl },
   { label: "Help Center", href: "/help" },
 ];
 

@@ -1,4 +1,5 @@
 import { photos } from "../../data/photos";
+import { sellerRegisterUrl } from "../../utils/sellerUrl";
 import Icon from "../ui/Icons";
 import Shot from "../ui/Shot";
 
@@ -21,7 +22,7 @@ export default function SellerBanner() {
               <li><Icon name="check" /> Low Commission</li>
               <li><Icon name="check" /> Dedicated Support</li>
             </ul>
-            <a className="btn" href="http://localhost:5176/register">
+            <a className="btn" href={sellerRegisterUrl}>
               Become a Seller
               <Icon name="arrow" />
             </a>

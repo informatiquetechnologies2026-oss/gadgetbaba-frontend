@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { footerColumns } from "../../data/home";
+import { sellerLoginUrl, sellerRegisterUrl } from "../../utils/sellerUrl";
 import Logo from "../ui/Logo";
 
 const destinations = {
@@ -21,8 +22,8 @@ const destinations = {
   "Privacy Policy": "/help#privacy",
   "Contact Us": "/help#contact",
   FAQs: "/help#faqs",
-  "Become a Seller": "http://localhost:5176/register",
-  "Seller Login": "http://localhost:5176/login",
+  "Become a Seller": sellerRegisterUrl,
+  "Seller Login": sellerLoginUrl,
   "Seller Guide": "/help#sellers",
   "Commission & Fees": "/help#sellers",
   "Seller Support": "/help#sellers",
