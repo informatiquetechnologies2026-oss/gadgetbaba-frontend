@@ -11,13 +11,10 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [catsOpen, setCatsOpen] = useState(false);
 
-  const goSection = (href) => {
-    if (window.location.pathname !== "/") navigate("/");
-    window.setTimeout(() => {
-      const node = href ? document.querySelector(href) : null;
-      if (node) node.scrollIntoView({ behavior: "smooth" });
-      else window.scrollTo({ top: 0, behavior: "smooth" });
-    }, 40);
+  const goNav = (href) => {
+    setMenuOpen(false);
+    setCatsOpen(false);
+    navigate(href);
   };
 
   useEffect(() => {
@@ -28,7 +25,12 @@ export default function Header() {
 
   const onSearch = (event) => {
     event.preventDefault();
-    goSection("#deals");
+    const term = query.trim();
+    if (!term) {
+      navigate("/");
+      return;
+    }
+    navigate(`/search?q=${encodeURIComponent(term)}`);
   };
 
   return (
@@ -60,12 +62,16 @@ export default function Header() {
         </form>
 
         <div className="header__actions">
-          <button className="header__login" type="button" onClick={() => openAuth("login")}>
+          <button
+            className="header__login"
+            type="button"
+            onClick={() => (user ? navigate("/account") : openAuth("login"))}
+          >
             <Icon name="user" />
             <span>{user ? user.name : "Login / Sign Up"}</span>
           </button>
 
-          <button className="header__wish" type="button" onClick={() => goSection("#deals")}>
+          <button className="header__wish" type="button" onClick={() => navigate("/wishlist")}>
             <span className="header__cart-icon">
               <Icon name="heart" />
               {wishlist.length ? <span className="count-badge">{wishlist.length}</span> : null}
@@ -100,11 +106,10 @@ export default function Header() {
                 {categories.map((category) => (
                   <li key={category.id}>
                     <a
-                      href={`#${category.id}`}
+                      href={`/c/${category.id}`}
                       onClick={(event) => {
                         event.preventDefault();
-                        setCatsOpen(false);
-                        goSection(`#${category.id}`);
+                        goNav(`/c/${category.id}`);
                       }}
                     >
                       {category.label}
@@ -122,8 +127,7 @@ export default function Header() {
                   href={link.href}
                   onClick={(event) => {
                     event.preventDefault();
-                    setMenuOpen(false);
-                    goSection(link.href);
+                    goNav(link.href);
                   }}
                 >
                   {link.label}

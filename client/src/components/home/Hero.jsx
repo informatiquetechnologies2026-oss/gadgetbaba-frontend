@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { heroSlides, heroTrust } from "../../data/home";
 import { photos } from "../../data/photos";
 import Icon from "../ui/Icons";
@@ -40,10 +41,10 @@ export default function Hero() {
               ))}
             </h1>
             <p className="hero__sub">{slide.subtitle}</p>
-            <a className="btn" href={slide.href}>
+            <Link className="btn" to={slide.href}>
               {slide.cta}
               <Icon name="arrow" />
-            </a>
+            </Link>
           </div>
 
           <div className="stage" aria-hidden="true">

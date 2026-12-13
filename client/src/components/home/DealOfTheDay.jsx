@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { deals } from "../../data/home";
 import { useStore } from "../../context/StoreContext";
 import { formatInr } from "../../utils/currency";
@@ -57,9 +57,9 @@ export default function DealOfTheDay() {
               </div>
             ))}
           </div>
-          <a className="text-link" href="#deals">
+          <Link className="text-link" to="/c/deals">
             View All Deals <Icon name="arrow" />
-          </a>
+          </Link>
         </div>
 
         {visible.length === 0 ? (

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { photos } from "../../data/photos";
 import Icon from "../ui/Icons";
 import Shot from "../ui/Shot";
@@ -13,10 +14,10 @@ export default function DealsBanner() {
               <span>Big Savings</span>
             </h2>
             <p>Grab the best offers on your favourite gadgets.</p>
-            <a className="btn" href="#deals">
+            <Link className="btn" to="/c/deals">
               View All Deals
               <Icon name="arrow" />
-            </a>
+            </Link>
           </div>
           <div className="savings__art" aria-hidden="true">
             <Shot src={photos.headphones} alt="" />

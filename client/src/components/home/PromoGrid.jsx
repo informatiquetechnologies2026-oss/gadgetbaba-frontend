@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { promos } from "../../data/home";
 import { photos } from "../../data/photos";
 import Icon from "../ui/Icons";
@@ -49,10 +50,10 @@ function PromoCard({ promo, className = "" }) {
       <div className="promo__copy">
         <h2>{promo.title}</h2>
         <p>{promo.text}</p>
-        <a className={promo.tone === "dark" ? (promo.id === "gaming" ? "btn btn--light" : "btn") : "btn btn--dark"} href={promo.href}>
+        <Link className={promo.tone === "dark" ? (promo.id === "gaming" ? "btn btn--light" : "btn") : "btn btn--dark"} to={promo.href}>
           {promo.cta}
           <Icon name="arrow" />
-        </a>
+        </Link>
       </div>
       <PromoArt art={promo.art} />
     </article>

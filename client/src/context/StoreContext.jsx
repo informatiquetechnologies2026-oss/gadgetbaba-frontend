@@ -1,16 +1,51 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { seedAddresses, seedOrders } from "../data/account";
 import { initialCart } from "../data/cart";
+import { cartTotals } from "../utils/pricing";
 
+const STORAGE_KEY = "gadgetbaba-customer";
 const StoreContext = createContext(null);
 
+function readSaved() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function todayLabel() {
+  return new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function initialStore() {
+  const saved = readSaved();
+  return {
+    cart: saved && Array.isArray(saved.cart) ? saved.cart : initialCart,
+    wishlist: saved && Array.isArray(saved.wishlist) ? saved.wishlist : [],
+    user: saved ? saved.user || null : null,
+    addresses: saved && Array.isArray(saved.addresses) ? saved.addresses : seedAddresses,
+    orders: saved && Array.isArray(saved.orders) ? saved.orders : seedOrders,
+    affiliate: saved ? saved.affiliate || null : null,
+    couponCode: saved?.couponCode || "",
+  };
+}
+
 export function StoreProvider({ children }) {
-  const [cart, setCart] = useState(initialCart);
-  const [wishlist, setWishlist] = useState([]);
+  const starting = initialStore();
+  const [cart, setCart] = useState(starting.cart);
+  const [wishlist, setWishlist] = useState(starting.wishlist);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState("");
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(starting.user);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState("login");
+  const [authNext, setAuthNext] = useState("");
+  const [addresses, setAddresses] = useState(starting.addresses);
+  const [orders, setOrders] = useState(starting.orders);
+  const [affiliate, setAffiliate] = useState(starting.affiliate);
+  const [couponCode, setCouponCode] = useState(starting.couponCode);
 
   const notify = (message) => {
     setToast(message);
@@ -18,13 +53,20 @@ export function StoreProvider({ children }) {
     notify.timer = window.setTimeout(() => setToast(""), 1800);
   };
 
+  useEffect(() => {
+    const snapshot = { cart, wishlist, user, addresses, orders, affiliate, couponCode };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      /* demo store still works for this visit */
+    }
+  }, [cart, wishlist, user, addresses, orders, affiliate, couponCode]);
+
   const addToCart = (product) => {
     setCart((current) => {
       const existing = current.find((item) => item.id === product.id);
       if (existing) {
-        return current.map((item) =>
-          item.id === product.id ? { ...item, qty: item.qty + 1 } : item
-        );
+        return current.map((item) => (item.id === product.id ? { ...item, qty: item.qty + 1 } : item));
       }
       return [...current, { ...product, qty: 1 }];
     });
@@ -48,8 +90,9 @@ export function StoreProvider({ children }) {
     notify("Saved for later");
   };
 
-  const openAuth = (mode = "login") => {
+  const openAuth = (mode = "login", next = "") => {
     setAuthMode(mode);
+    setAuthNext(next);
     setAuthOpen(true);
   };
 
@@ -58,7 +101,10 @@ export function StoreProvider({ children }) {
   const login = (nextUser) => {
     setUser(nextUser);
     setAuthOpen(false);
+    const dest = authNext;
+    setAuthNext("");
     notify(`Welcome, ${nextUser.name}`);
+    return dest;
   };
 
   const logout = () => {
@@ -66,10 +112,84 @@ export function StoreProvider({ children }) {
     notify("Logged out");
   };
 
+  const updateUser = (patch) => {
+    setUser((current) => (current ? { ...current, ...patch } : current));
+    notify("Profile saved");
+  };
+
   const toggleWishlist = (id) => {
-    setWishlist((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    setWishlist((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+  };
+
+  const addAddress = (address) => {
+    const next = { ...address, id: `addr-${Date.now()}` };
+    setAddresses((current) => [...current, next]);
+    notify("Address saved");
+    return next;
+  };
+
+  const removeAddress = (id) => {
+    setAddresses((current) => current.filter((item) => item.id !== id));
+    notify("Address removed");
+  };
+
+  const applyCoupon = (code, subtotal) => {
+    const quote = cartTotals([{ price: subtotal, mrp: subtotal, qty: 1 }], code);
+    if (!quote.coupon.ok) {
+      notify(quote.coupon.message);
+      return quote.coupon;
+    }
+    setCouponCode(quote.coupon.code);
+    notify(quote.coupon.message);
+    return quote.coupon;
+  };
+
+  const clearCoupon = () => setCouponCode("");
+
+  const placeOrder = ({ address, payment }) => {
+    if (!cart.length || !address) return null;
+    const totals = cartTotals(cart, couponCode);
+    const order = {
+      id: `GB${Date.now().toString().slice(-8)}`,
+      placedOn: todayLabel(),
+      status: "placed",
+      payment,
+      couponCode: totals.discount ? couponCode : "",
+      subtotal: totals.subtotal,
+      savings: totals.savings,
+      discount: totals.discount,
+      total: totals.total,
+      address,
+      items: cart.map((item) => ({
+        id: item.id,
+        name: item.name,
+        detail: item.detail || "",
+        price: item.price,
+        mrp: item.mrp,
+        qty: item.qty,
+        image: item.image,
+      })),
+    };
+    setOrders((current) => [order, ...current]);
+    setCart([]);
+    setCouponCode("");
+    notify("Order placed");
+    return order;
+  };
+
+  const cancelOrder = (id) => {
+    setOrders((current) =>
+      current.map((order) => (order.id === id ? { ...order, status: "cancel_requested" } : order))
     );
+    notify("Cancellation requested");
+  };
+
+  const joinAffiliate = () => {
+    if (!user) return false;
+    const slug = user.name.replace(/[^a-z]/gi, "").slice(0, 6).toUpperCase() || "BABA";
+    setAffiliate({ code: `GB${slug}`, joinedOn: todayLabel() });
+    notify("You are in the affiliate program");
+    return true;
   };
 
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -93,13 +213,26 @@ export function StoreProvider({ children }) {
       user,
       authOpen,
       authMode,
+      authNext,
       setAuthMode,
       openAuth,
       closeAuth,
       login,
       logout,
+      updateUser,
+      addresses,
+      addAddress,
+      removeAddress,
+      orders,
+      placeOrder,
+      cancelOrder,
+      couponCode,
+      applyCoupon,
+      clearCoupon,
+      affiliate,
+      joinAffiliate,
     }),
-    [cart, wishlist, query, toast, count, total, user, authOpen, authMode]
+    [cart, wishlist, query, toast, count, total, user, authOpen, authMode, authNext, addresses, orders, couponCode, affiliate]
   );
 
   return (
@@ -112,8 +245,6 @@ export function StoreProvider({ children }) {
 
 export function useStore() {
   const context = useContext(StoreContext);
-  if (!context) {
-    throw new Error("useStore must be used within StoreProvider");
-  }
+  if (!context) throw new Error("useStore must be used within StoreProvider");
   return context;
 }
