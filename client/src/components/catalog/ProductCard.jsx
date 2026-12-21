@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useStore } from "../../context/StoreContext";
 import { formatInr } from "../../utils/currency";
+import { stockLabel } from "../../data/catalog";
 import Icon from "../ui/Icons";
 import Shot from "../ui/Shot";
 import Stars from "../ui/Stars";
@@ -9,6 +10,8 @@ export default function ProductCard({ product }) {
   const navigate = useNavigate();
   const { wishlist, toggleWishlist, addToCart } = useStore();
   const wished = wishlist.includes(product.id);
+  const stock = stockLabel(product.stock);
+  const out = stock.tone === "out";
 
   return (
     <article className="also-card">
@@ -35,9 +38,11 @@ export default function ProductCard({ product }) {
         <s>{formatInr(product.mrp)}</s>
       </p>
       <span className="also-card__off">{product.off}% OFF</span>
+      {stock.tone !== "ok" ? <p className={`stock-note stock-note--${stock.tone}`}>{stock.text}</p> : null}
       <button
         className="btn btn--block"
         type="button"
+        disabled={out}
         onClick={() =>
           addToCart({
             id: product.id,
@@ -50,7 +55,7 @@ export default function ProductCard({ product }) {
           })
         }
       >
-        Add to Cart
+        {out ? "Out of stock" : "Add to Cart"}
       </button>
     </article>
   );

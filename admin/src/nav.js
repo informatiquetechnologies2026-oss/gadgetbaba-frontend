@@ -7,6 +7,7 @@ export const NAV = [
   { to: "/categories", label: "Categories", allow: ({ can }) => can("categories") },
   { to: "/products", label: "Products", allow: ({ can }) => can("products") },
   { to: "/orders", label: "Orders", allow: ({ can }) => can("orders") },
+  { to: "/returns", label: "Returns", allow: ({ can }) => can("orders") },
   { to: "/payments", label: "Payments", allow: ({ can }) => can("payments") },
   { to: "/logistics", label: "Logistics", allow: ({ can }) => can("logistics") || can("logistics", "update") },
   { to: "/coupons", label: "Coupons", allow: ({ can }) => can("systemConfig") || can("systemConfig", "create") },

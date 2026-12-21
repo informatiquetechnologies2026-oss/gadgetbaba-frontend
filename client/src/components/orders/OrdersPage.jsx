@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { statusLabel } from "../../data/account";
 import { useStore } from "../../context/StoreContext";
@@ -6,6 +7,9 @@ import Shot from "../ui/Shot";
 
 export default function OrdersPage() {
   const { orders } = useStore();
+  const [view, setView] = useState("all");
+  const isReturn = (order) => ["return_requested", "returned"].includes(order.status);
+  const visible = orders.filter((order) => (view === "returns" ? isReturn(order) : view === "cancelled" ? ["cancelled", "cancel_requested"].includes(order.status) : true));
 
   return (
     <main className="shop-page">
@@ -21,18 +25,27 @@ export default function OrdersPage() {
             Track an order
           </Link>
         </div>
-        {orders.length === 0 ? (
-          <p className="shop-empty">No orders yet. A placed order will show up here.</p>
+        <div className="order-tabs" role="tablist" aria-label="Order view">
+          {[["all", "All orders"], ["returns", "Returns"], ["cancelled", "Cancelled"]].map(([id, text]) => (
+            <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? "is-on" : ""} onClick={() => setView(id)}>
+              {text}
+            </button>
+          ))}
+        </div>
+        {visible.length === 0 ? (
+          <p className="shop-empty">{view === "all" ? "No orders yet. A placed order will show up here." : view === "returns" ? "No returns. You can return a delivered item from its order page within 7 days." : "No cancelled orders."}</p>
         ) : (
           <div className="cart-list">
-            {orders.map((order) => (
+            {visible.map((order) => (
               <article className="order-card" key={order.id}>
                 <div className="order-card__top">
                   <div>
                     <strong>{order.id}</strong>
                     <p>Placed on {order.placedOn}</p>
                   </div>
-                  <span className={`pill ${order.status === "delivered" ? "is-done" : ""}`}>{statusLabel(order.status)}</span>
+                  <span className={`pill ${["delivered", "returned"].includes(order.status) ? "is-done" : ""}`}>
+                    {order.returnRequest && order.status === "return_requested" ? "Return requested" : statusLabel(order.status)}
+                  </span>
                 </div>
                 <div className="order-card__items">
                   {order.items.map((item) => (

@@ -1,5 +1,5 @@
 import { suggestions } from "./cart";
-import { categoryName, catalog as listing } from "./catalog";
+import { categoryName, catalog as listing, subCategoryName } from "./catalog";
 import { photos } from "./photos";
 
 const related = [
@@ -37,9 +37,9 @@ export const iphoneProduct = {
   emi: "₹2,708/month",
   crumbs: [
     { label: "Home", href: "/" },
-    { label: "Mobiles", href: "/#mobiles" },
-    { label: "Smartphones", href: "/#mobiles" },
-    { label: "Apple", href: "/product/iphone-15" },
+    { label: "Mobiles", href: "/c/mobiles" },
+    { label: "iPhone", href: "/c/mobiles?sub=iphone" },
+    { label: "Apple iPhone 15", href: "/product/iphone-15" },
   ],
   colors: [
     { id: "black", label: "Black", hex: "#2a2c2e", image: photos.iphoneDark },
@@ -184,6 +184,7 @@ export function getProduct(id) {
     crumbs: [
       { label: "Home", href: "/" },
       { label: categoryName(item.category), href: `/c/${item.category}` },
+      ...(item.sub ? [{ label: subCategoryName(item.category, item.sub), href: `/c/${item.category}?sub=${item.sub}` }] : []),
       { label: item.name, href: `/product/${item.id}` },
     ],
     colors: [{ id: "default", label: "Default", hex: "#f3f4f6", image: item.image }],

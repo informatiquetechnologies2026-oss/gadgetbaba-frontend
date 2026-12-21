@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getProduct } from "../../data/product";
 import { useStore } from "../../context/StoreContext";
+import { stockLabel, stockOf } from "../../data/catalog";
+import { affiliateLink } from "../../utils/affiliate";
 import { formatInr } from "../../utils/currency";
 import Icon from "../ui/Icons";
 import Shot from "../ui/Shot";
@@ -10,7 +12,7 @@ import Stars from "../ui/Stars";
 export default function ProductPage({ productId }) {
   const navigate = useNavigate();
   const product = useMemo(() => getProduct(productId), [productId]);
-  const { wishlist, toggleWishlist, addToCart, notify } = useStore();
+  const { wishlist, toggleWishlist, addToCart, notify, affiliate } = useStore();
   const [colorId, setColorId] = useState(product?.colors[0]?.id);
   const [storageId, setStorageId] = useState(product?.storage[0]?.id);
   const [shot, setShot] = useState(0);
@@ -72,10 +74,22 @@ export default function ProductPage({ productId }) {
     badge: product.badge,
   };
 
+  const stock = stockOf(product.id);
+  const stockState = stockLabel(stock);
+  const soldOut = stockState.tone === "out";
+  const shareLink = affiliate ? affiliateLink(`/product/${product.id}`, affiliate.code) : "";
+
   const add = () => addToCart(line);
   const buy = () => {
-    addToCart(line);
-    navigate("/cart");
+    if (addToCart(line)) navigate("/cart");
+  };
+  const copyShare = async () => {
+    try {
+      await navigator.clipboard.writeText(shareLink);
+      notify("Link copied");
+    } catch {
+      notify("Select the link and copy it");
+    }
   };
 
   const submitReview = (event) => {
@@ -229,14 +243,32 @@ export default function ProductPage({ productId }) {
               ))}
             </div>
 
+            <p className={`pdp__stock pdp__stock--${stockState.tone}`}>
+              {stockState.text}
+              {stockState.tone === "low" ? ". Order soon." : ""}
+              {soldOut ? ". We will restock soon." : ""}
+            </p>
+
             <div className="pdp__buy">
-              <button className="btn btn--ghost btn--block" type="button" onClick={add}>
+              <button className="btn btn--ghost btn--block" type="button" onClick={add} disabled={soldOut}>
                 <Icon name="cart" /> Add to Cart
               </button>
-              <button className="btn btn--block" type="button" onClick={buy}>
+              <button className="btn btn--block" type="button" onClick={buy} disabled={soldOut}>
                 <Icon name="bolt" /> Buy Now
               </button>
             </div>
+
+            {affiliate ? (
+              <div className="pdp__share">
+                <p>
+                  <strong>Share and earn</strong> {affiliate.commission}% commission when someone buys through your link.
+                </p>
+                <div className="copy-row">
+                  <input readOnly value={shareLink} onFocus={(event) => event.target.select()} aria-label="Your product link" />
+                  <button className="btn btn--line" type="button" onClick={copyShare}>Copy</button>
+                </div>
+              </div>
+            ) : null}
           </div>
         </section>
 

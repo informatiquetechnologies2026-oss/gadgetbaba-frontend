@@ -11,6 +11,8 @@ export const statusLabel = {
   processing: "Processing",
   ready: "Ready for dispatch",
   dispatched: "Dispatched",
+  in_transit: "In transit",
+  out_for_delivery: "Out for delivery",
   delivered: "Delivered",
   active: "Active",
   hidden: "Hidden",
@@ -24,7 +26,7 @@ export const statusLabel = {
 export function statusTone(status) {
   if (["active", "approved", "delivered"].includes(status)) return "good";
   if (["rejected"].includes(status)) return "bad";
-  if (["dispatched", "ready"].includes(status)) return "info";
+  if (["dispatched", "ready", "in_transit", "out_for_delivery"].includes(status)) return "info";
   if (["hidden", "not_submitted"].includes(status)) return "mute";
   return "wait";
 }
@@ -35,3 +37,9 @@ export function accountTone(user) {
   if (user.kyc.status === "submitted") return ["wait", "KYC in review"];
   return ["wait", "KYC pending"];
 }
+
+// Product approval by GadgetBaba (approvalStatus in the vendor API doc).
+export const approvalLabel = { approved: "Approved", pending: "In review", rejected: "Rejected" };
+export const approvalTone = { approved: "good", pending: "wait", rejected: "bad" };
+
+export const LOW_STOCK = 5;

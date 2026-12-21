@@ -2,8 +2,11 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { seedAddresses, seedOrders } from "../data/account";
 import { initialCart } from "../data/cart";
 import { cartTotals } from "../utils/pricing";
+import { stockOf } from "../data/catalog";
+import { activeReferral, COMMISSION_PERCENT } from "../utils/affiliate";
 
-const STORAGE_KEY = "gadgetbaba-customer";
+// v2 adds returns, referral tracking and email verification to the demo data.
+const STORAGE_KEY = "gadgetbaba-customer-v2";
 const StoreContext = createContext(null);
 
 function readSaved() {
@@ -62,7 +65,19 @@ export function StoreProvider({ children }) {
     }
   }, [cart, wishlist, user, addresses, orders, affiliate, couponCode]);
 
+  // Stock is checked here so every "Add to cart" button respects it. With the API,
+  // POST /cart/items answers 409 OUT_OF_STOCK instead.
   const addToCart = (product) => {
+    const stock = stockOf(product.id);
+    const inCart = cart.find((item) => item.id === product.id)?.qty || 0;
+    if (stock !== null && stock <= 0) {
+      notify(`${product.name} is out of stock`);
+      return false;
+    }
+    if (stock !== null && inCart + 1 > stock) {
+      notify(`Only ${stock} left. They are all in your cart.`);
+      return false;
+    }
     setCart((current) => {
       const existing = current.find((item) => item.id === product.id);
       if (existing) {
@@ -71,6 +86,7 @@ export function StoreProvider({ children }) {
       return [...current, { ...product, qty: 1 }];
     });
     notify(`${product.name} added to cart`);
+    return true;
   };
 
   const removeFromCart = (id) => {
@@ -79,6 +95,11 @@ export function StoreProvider({ children }) {
   };
 
   const setQty = (id, qty) => {
+    const stock = stockOf(id);
+    if (stock !== null && qty > stock) {
+      notify(`Only ${stock} left`);
+      return;
+    }
     setCart((current) =>
       current.map((item) => (item.id === id ? { ...item, qty: Math.max(1, qty) } : item))
     );
@@ -146,9 +167,18 @@ export function StoreProvider({ children }) {
 
   const clearCoupon = () => setCouponCode("");
 
+  // An affiliate does not earn on their own purchases.
+  const referralFor = (buyer) => {
+    const ref = activeReferral();
+    if (!ref) return "";
+    if (affiliate && affiliate.code === ref.code && affiliate.owner === buyer?.identity) return "";
+    return ref.code;
+  };
+
   const placeOrder = ({ address, payment }) => {
     if (!cart.length || !address) return null;
     const totals = cartTotals(cart, couponCode);
+    const referral = referralFor(user);
     const order = {
       id: `GB${Date.now().toString().slice(-8)}`,
       placedOn: todayLabel(),
@@ -159,6 +189,7 @@ export function StoreProvider({ children }) {
       savings: totals.savings,
       discount: totals.discount,
       total: totals.total,
+      referral,
       address,
       items: cart.map((item) => ({
         id: item.id,
@@ -184,10 +215,46 @@ export function StoreProvider({ children }) {
     notify("Cancellation requested");
   };
 
+  // POST /orders/:orderId/returns. GadgetBaba approves it in the admin Returns desk.
+  const requestReturn = (id, { itemIds, reason, comments }) => {
+    const order = orders.find((entry) => entry.id === id);
+    if (!order || order.status !== "delivered") return "Only delivered orders can be returned.";
+    if (!itemIds.length) return "Choose at least one item to return.";
+    if (!reason) return "Choose a reason.";
+    const refundAmount = order.items.filter((item) => itemIds.includes(item.id)).reduce((sum, item) => sum + item.price * item.qty, 0);
+    setOrders((current) =>
+      current.map((entry) =>
+        entry.id === id
+          ? {
+              ...entry,
+              status: "return_requested",
+              returnRequest: {
+                id: `RT-${Date.now().toString().slice(-6)}`,
+                itemIds,
+                reason,
+                comments: comments.trim(),
+                status: "requested",
+                requestedOn: todayLabel(),
+                refundAmount,
+              },
+            }
+          : entry
+      )
+    );
+    notify("Return requested");
+    return "";
+  };
+
+  // POST /auth/email/verify with the code or link from the email.
+  const verifyEmail = () => {
+    setUser((current) => (current ? { ...current, emailVerified: true } : current));
+    notify("Email verified");
+  };
+
   const joinAffiliate = () => {
     if (!user) return false;
     const slug = user.name.replace(/[^a-z]/gi, "").slice(0, 6).toUpperCase() || "BABA";
-    setAffiliate({ code: `GB${slug}`, joinedOn: todayLabel() });
+    setAffiliate({ code: `GB${slug}`, joinedOn: todayLabel(), commission: COMMISSION_PERCENT, owner: user.identity });
     notify("You are in the affiliate program");
     return true;
   };
@@ -226,6 +293,8 @@ export function StoreProvider({ children }) {
       orders,
       placeOrder,
       cancelOrder,
+      requestReturn,
+      verifyEmail,
       couponCode,
       applyCoupon,
       clearCoupon,

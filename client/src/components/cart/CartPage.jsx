@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cartPerks, suggestions } from "../../data/cart";
-import { quoteCoupon } from "../../data/catalog";
+import { quoteCoupon, stockLabel, stockOf } from "../../data/catalog";
 import { useStore } from "../../context/StoreContext";
 import { cartTotals } from "../../utils/pricing";
 import { formatInr } from "../../utils/currency";
@@ -10,7 +10,7 @@ import Shot from "../ui/Shot";
 
 export default function CartPage() {
   const navigate = useNavigate();
-  const { cart, count, wishlist, addToCart, removeFromCart, setQty, saveForLater, toggleWishlist, openAuth, user, couponCode, applyCoupon, clearCoupon } = useStore();
+  const { cart, count, wishlist, addToCart, removeFromCart, setQty, saveForLater, toggleWishlist, openAuth, user, couponCode, applyCoupon, clearCoupon, notify } = useStore();
   const [coupon, setCoupon] = useState(couponCode);
   const [couponNote, setCouponNote] = useState("");
   const [noteOk, setNoteOk] = useState(false);
@@ -24,8 +24,17 @@ export default function CartPage() {
     if (quote.ok) applyCoupon(coupon, totals.subtotal);
   };
 
+  const short = cart.find((item) => {
+    const stock = stockOf(item.id);
+    return stock !== null && item.qty > stock;
+  });
+
   const checkout = () => {
     if (!cart.length) return;
+    if (short) {
+      notify(`${short.name}: ${stockOf(short.id) > 0 ? `only ${stockOf(short.id)} left` : "out of stock"}. Update the cart to continue.`);
+      return;
+    }
     if (!user) {
       openAuth("login", "/checkout");
       return;
@@ -66,7 +75,12 @@ export default function CartPage() {
                   <div className="cart-item__info">
                     <h2>{item.name}</h2>
                     <p>{item.detail}</p>
-                    <p className="stock">In Stock</p>
+                    {(() => {
+                      const stock = stockOf(item.id);
+                      const state = stockLabel(stock);
+                      if (stock !== null && stock > 0 && item.qty > stock) return <p className="stock stock--out">Only {stock} left. Lower the quantity to check out.</p>;
+                      return <p className={`stock stock--${state.tone}`}>{state.text}</p>;
+                    })()}
                     {item.badge ? <span className="best">{item.badge}</span> : null}
                     <div className="qty" aria-label={`Quantity for ${item.name}`}>
                       <button type="button" onClick={() => setQty(item.id, item.qty - 1)} aria-label="Decrease quantity">

@@ -24,6 +24,11 @@ const LABELS = {
   gst_certificate: "GST certificate",
   cancelled_cheque: "Cancelled cheque",
   email: "Email",
+  picked_up: "Picked up",
+  not_as_described: "Not as described",
+  wrong_item: "Wrong item sent",
+  damaged: "Arrived damaged",
+  changed_mind: "Changed my mind",
 };
 
 export function label(value) {
@@ -36,7 +41,7 @@ export function label(value) {
 export function tone(value) {
   if (value === true || ["active", "approved", "paid", "delivered"].includes(value)) return "good";
   if (value === false || ["rejected", "failed", "cancelled", "inactive", "blocked", "returned"].includes(value)) return "bad";
-  if (["dispatched", "in_transit", "partner_assigned", "refunded", "return_requested"].includes(value)) return "info";
+  if (["dispatched", "in_transit", "partner_assigned", "refunded", "return_requested", "picked_up"].includes(value)) return "info";
   if (["not_submitted", "draft"].includes(value)) return "mute";
   return "wait";
 }

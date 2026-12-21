@@ -63,6 +63,7 @@ function Summary() {
               ) : <p className="muted">No data.</p>}
             </section>
           </div>
+          <OnboardingCard />
           <section className="card">
             <h2>Recent orders</h2>
             <div className="table-wrap">
@@ -86,6 +87,54 @@ function Summary() {
         </>
       ) : null}
     </>
+  );
+}
+
+// Vendor onboarding performance (PDF section 15), from GET /admin/reports/onboarding.
+function OnboardingCard() {
+  const { user } = useAuth();
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth() + 1;
+  const { data, loading, error, reload } = useApi(() => api.onboardingReport(year), `onboarding-${year}`);
+  const rows = new Map();
+  for (const entry of data?.report || []) {
+    const key = entry._id?.executiveId;
+    const row = rows.get(key) || { key, name: entry.executiveName || "—", email: entry.executiveEmail, thisMonth: 0, total: 0, approved: 0 };
+    row.total += entry.totalVendors;
+    row.approved += entry.approvedKyc;
+    if (entry._id?.month === month) row.thisMonth += entry.totalVendors;
+    rows.set(key, row);
+  }
+  const list = [...rows.values()].sort((a, b) => b.total - a.total);
+  const monthName = today.toLocaleDateString("en-IN", { month: "long" });
+
+  return (
+    <section className="card">
+      <div className="section-head">
+        <h2>Vendor onboarding, {year}</h2>
+        <Link to="/reports">Full report</Link>
+      </div>
+      <Status loading={loading && !data} error={error} onRetry={reload} empty={data && list.length === 0 ? "No vendors onboarded this year." : ""} />
+      {list.length ? (
+        <div className="table-wrap">
+          <table className="compact">
+            <thead><tr><th>Executive</th><th>{monthName}</th><th>This year</th><th>KYC approved</th><th>Approval rate</th></tr></thead>
+            <tbody>
+              {list.map((row) => (
+                <tr key={row.key}>
+                  <td><strong>{row.name}{row.key === user._id || row.key === user.id ? " (you)" : ""}</strong>{row.email ? <small>{row.email}</small> : null}</td>
+                  <td>{row.thisMonth}</td>
+                  <td>{row.total}</td>
+                  <td>{row.approved}</td>
+                  <td>{row.total ? `${Math.round((row.approved / row.total) * 100)}%` : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </section>
   );
 }
 

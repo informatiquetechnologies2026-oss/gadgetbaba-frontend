@@ -7,7 +7,9 @@ const empty = { name: "", identity: "", password: "", phone: "", otp: "", rememb
 
 export default function AuthModal() {
   const navigate = useNavigate();
-  const { authOpen, authMode, setAuthMode, closeAuth, login, user, logout, notify } = useStore();
+  const { authOpen, authMode, setAuthMode, closeAuth, login, user, logout, notify, verifyEmail } = useStore();
+  const [step, setStep] = useState("main");
+  const [pending, setPending] = useState(null);
   const [form, setForm] = useState(empty);
   const [error, setError] = useState("");
   const [useOtp, setUseOtp] = useState(false);
@@ -25,6 +27,14 @@ export default function AuthModal() {
       window.removeEventListener("keydown", onKey);
     };
   }, [authOpen, closeAuth]);
+
+  useEffect(() => {
+    if (authOpen) {
+      setStep("main");
+      setPending(null);
+      setError("");
+    }
+  }, [authOpen]);
 
   if (!authOpen) return null;
 
@@ -64,7 +74,7 @@ export default function AuthModal() {
         return;
       }
       const name = form.name.trim() || `User ${form.phone.slice(-4)}`;
-      finish({ name, identity: form.phone.trim(), phone: form.phone.trim(), email: "" });
+      finish({ name, identity: form.phone.trim(), phone: form.phone.trim(), email: "", phoneVerified: true });
       return;
     }
 
@@ -78,12 +88,22 @@ export default function AuthModal() {
     }
     const identity = form.identity.trim();
     const name = form.name.trim() || identity.split("@")[0];
-    finish({
+    const nextUser = {
       name,
       identity,
       email: identity.includes("@") ? identity : "",
       phone: identity.includes("@") ? "" : identity,
-    });
+      emailVerified: authMode === "login" && identity.includes("@"),
+    };
+    // A new account with an email gets a confirmation code first (POST /auth/email/verify).
+    if (authMode === "signup" && nextUser.email) {
+      setPending(nextUser);
+      setStep("verify");
+      setError("");
+      notify("Confirmation code sent");
+      return;
+    }
+    finish(nextUser);
   };
 
   const switchMode = (mode) => {
@@ -105,7 +125,28 @@ export default function AuthModal() {
           <Icon name="close" />
         </button>
 
-        {user ? (
+        {step === "verify" || (user && authMode === "verify-email") ? (
+          <VerifyEmail
+            email={pending?.email || user?.email}
+            onVerified={() => {
+              if (pending) finish({ ...pending, emailVerified: true });
+              else {
+                verifyEmail();
+                closeAuth();
+              }
+            }}
+            onSkip={() => (pending ? finish(pending) : closeAuth())}
+          />
+        ) : step === "forgot" ? (
+          <ForgotPassword
+            initial={form.identity}
+            notify={notify}
+            onBack={() => {
+              setStep("main");
+              setError("");
+            }}
+          />
+        ) : user ? (
           <div className="auth__done">
             <h2 id="auth-title">You're signed in</h2>
             <p>
@@ -215,7 +256,7 @@ export default function AuthModal() {
                     <input type="checkbox" checked={form.remember} onChange={update("remember")} />
                     Remember me
                   </label>
-                  <button className="text-link" type="button" onClick={() => setError("Password reset link sent if this account exists.")}>
+                  <button className="text-link" type="button" onClick={() => { setStep("forgot"); setError(""); }}>
                     Forgot Password?
                   </button>
                 </div>
@@ -262,6 +303,142 @@ export default function AuthModal() {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+const codeOk = (value) => /^\d{6}$/.test(value.trim());
+
+// Email confirmation after sign-up, or later from the account page.
+function VerifyEmail({ email, onVerified, onSkip }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [resent, setResent] = useState(false);
+
+  return (
+    <div className="auth__flow">
+      <h2 id="auth-title">Confirm your email</h2>
+      <p className="modal__lead">
+        We sent a 6-digit code to <strong>{email}</strong>. Demo: any 6 digits work.
+      </p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!codeOk(code)) {
+            setError("Enter the 6-digit code from the email.");
+            return;
+          }
+          onVerified();
+        }}
+      >
+        <label className="field">
+          <Icon name="mail" />
+          <input value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" inputMode="numeric" autoComplete="one-time-code" autoFocus />
+        </label>
+        {error ? <p className="auth__error">{error}</p> : null}
+        <button className="btn btn--block auth__submit" type="submit">
+          Confirm email <Icon name="arrow" />
+        </button>
+      </form>
+      <div className="auth__row">
+        <button className="text-link" type="button" onClick={() => setResent(true)} disabled={resent}>
+          {resent ? "Code sent again" : "Resend code"}
+        </button>
+        <button className="text-link" type="button" onClick={onSkip}>
+          Skip for now
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// POST /auth/forgot-password, then /auth/otp/verify (reset_password) and /auth/reset-password.
+function ForgotPassword({ initial, onBack, notify }) {
+  const [identity, setIdentity] = useState(initial || "");
+  const [sent, setSent] = useState(false);
+  const [form, setForm] = useState({ code: "", password: "", confirm: "" });
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  const isEmail = identity.includes("@");
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (!sent) {
+      const value = identity.trim();
+      if (!(/^\d{10}$/.test(value) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))) {
+        setError("Enter your email or 10-digit mobile number.");
+        return;
+      }
+      setSent(true);
+      setError("");
+      notify("Code sent");
+      return;
+    }
+    if (!codeOk(form.code)) {
+      setError("Enter the 6-digit code.");
+      return;
+    }
+    if (form.password.length < 8) {
+      setError("Use at least 8 characters for the new password.");
+      return;
+    }
+    if (form.password !== form.confirm) {
+      setError("The two passwords do not match.");
+      return;
+    }
+    setDone(true);
+  };
+
+  const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+
+  return (
+    <div className="auth__flow">
+      <h2 id="auth-title">Reset your password</h2>
+      {done ? (
+        <>
+          <p className="modal__lead">Your password is changed. Log in with the new one.</p>
+          <button className="btn btn--block" type="button" onClick={onBack}>
+            Back to login
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="modal__lead">
+            {sent
+              ? `We sent a 6-digit code to ${isEmail ? "your email" : "your mobile"}. Demo: any 6 digits work.`
+              : "Enter the email or mobile number on your account. We will send a code."}
+          </p>
+          <form onSubmit={submit}>
+            <label className="field">
+              <Icon name={isEmail ? "mail" : "phone"} />
+              <input value={identity} onChange={(event) => setIdentity(event.target.value)} placeholder="Email or mobile number" autoComplete="username" disabled={sent} />
+            </label>
+            {sent ? (
+              <>
+                <label className="field">
+                  <Icon name="lock" />
+                  <input value={form.code} onChange={update("code")} placeholder="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} />
+                </label>
+                <label className="field">
+                  <Icon name="lock" />
+                  <input type="password" value={form.password} onChange={update("password")} placeholder="New password" autoComplete="new-password" />
+                </label>
+                <label className="field">
+                  <Icon name="lock" />
+                  <input type="password" value={form.confirm} onChange={update("confirm")} placeholder="Type the new password again" autoComplete="new-password" />
+                </label>
+              </>
+            ) : null}
+            {error ? <p className="auth__error">{error}</p> : null}
+            <button className="btn btn--block auth__submit" type="submit">
+              {sent ? "Save new password" : "Send code"} <Icon name="arrow" />
+            </button>
+          </form>
+          <button className="auth__switch auth__switch--btn" type="button" onClick={onBack}>
+            Back to login
+          </button>
+        </>
+      )}
     </div>
   );
 }

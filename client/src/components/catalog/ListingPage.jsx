@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { catalog, categoryName, priceBands } from "../../data/catalog";
+import { catalog, categoryName, priceBands, subCategories, subCategoryName } from "../../data/catalog";
 import { useStore } from "../../context/StoreContext";
 import ProductCard from "./ProductCard";
 
 export default function ListingPage({ mode }) {
   const { categoryId = "" } = useParams();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const q = (params.get("q") || "").trim();
+  const subs = mode === "category" ? subCategories[categoryId] || [] : [];
+  const sub = subs.some(([id]) => id === params.get("sub")) ? params.get("sub") : "";
   const { setQuery } = useStore();
   const [brands, setBrands] = useState([]);
   const [bands, setBands] = useState([]);
   const [topRated, setTopRated] = useState(false);
+  const [inStockOnly, setInStockOnly] = useState(false);
   const [sort, setSort] = useState("featured");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -20,7 +23,8 @@ export default function ListingPage({ mode }) {
     setBrands([]);
     setBands([]);
     setTopRated(false);
-  }, [mode, q, categoryId, setQuery]);
+    setInStockOnly(false);
+  }, [mode, q, categoryId, sub, setQuery]);
 
   const known = mode === "category" && (categoryId === "deals" || categoryName(categoryId) !== "Shop");
   const base = useMemo(() => {
@@ -31,8 +35,8 @@ export default function ListingPage({ mode }) {
       );
     }
     if (categoryId === "deals") return catalog.filter((item) => item.off >= 25);
-    return catalog.filter((item) => item.category === categoryId);
-  }, [mode, q, categoryId]);
+    return catalog.filter((item) => item.category === categoryId && (!sub || item.sub === sub));
+  }, [mode, q, categoryId, sub]);
 
   const brandOptions = useMemo(() => [...new Set(base.map((item) => item.brand))].sort(), [base]);
 
@@ -42,15 +46,16 @@ export default function ListingPage({ mode }) {
       items = items.filter((item) => bands.some((id) => priceBands.find((band) => band.id === id)?.test(item)));
     }
     if (topRated) items = items.filter((item) => item.rating >= 4);
+    if (inStockOnly) items = items.filter((item) => item.stock > 0);
     const sorted = [...items];
     if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
     if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
     if (sort === "discount") sorted.sort((a, b) => b.off - a.off);
     if (sort === "featured") sorted.sort((a, b) => b.rating - a.rating);
     return sorted;
-  }, [base, brands, bands, topRated, sort]);
+  }, [base, brands, bands, topRated, inStockOnly, sort]);
 
-  const title = mode === "search" ? (q ? `Results for “${q}”` : "Search") : categoryName(categoryId);
+  const title = mode === "search" ? (q ? `Results for “${q}”` : "Search") : sub ? subCategoryName(categoryId, sub) : categoryName(categoryId);
 
   const toggle = (list, setList, id) => {
     setList((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -62,6 +67,12 @@ export default function ListingPage({ mode }) {
         <p className="crumbs">
           <Link to="/">Home</Link>
           <span>›</span>
+          {sub ? (
+            <>
+              <Link to={`/c/${categoryId}`}>{categoryName(categoryId)}</Link>
+              <span>›</span>
+            </>
+          ) : null}
           {title}
         </p>
         <div className="cart-head">
@@ -79,6 +90,19 @@ export default function ListingPage({ mode }) {
           </label>
         </div>
 
+        {subs.length ? (
+          <nav className="sub-chips" aria-label="Sub-categories">
+            <button type="button" className={!sub ? "is-on" : ""} onClick={() => setParams({})}>
+              All {categoryName(categoryId)}
+            </button>
+            {subs.map(([id, text]) => (
+              <button key={id} type="button" className={sub === id ? "is-on" : ""} onClick={() => setParams({ sub: id })}>
+                {text}
+              </button>
+            ))}
+          </nav>
+        ) : null}
+
         {mode === "category" && !known ? (
           <p className="shop-empty">This category is not listed.</p>
         ) : (
@@ -95,6 +119,7 @@ export default function ListingPage({ mode }) {
                     setBrands([]);
                     setBands([]);
                     setTopRated(false);
+                    setInStockOnly(false);
                   }}
                 >
                   Clear
@@ -127,6 +152,13 @@ export default function ListingPage({ mode }) {
                 <label>
                   <input type="checkbox" checked={topRated} onChange={() => setTopRated((value) => !value)} />
                   4 stars and up
+                </label>
+              </fieldset>
+              <fieldset>
+                <legend>Availability</legend>
+                <label>
+                  <input type="checkbox" checked={inStockOnly} onChange={() => setInStockOnly((value) => !value)} />
+                  In stock only
                 </label>
               </fieldset>
             </aside>

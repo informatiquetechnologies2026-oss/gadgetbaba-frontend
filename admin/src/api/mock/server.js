@@ -209,6 +209,27 @@ route("POST", "/auth/refresh-token", { public: true }, ({ db, body }) => {
   return ok("Token refreshed", issueTokens(user));
 });
 
+// Password recovery. Proposed in the vendor and customer API docs; not in v1.1.0 yet.
+// The real backend emails a link to /reset-password?token=…; the mock hands the token back
+// as demoResetToken so the demo can open that page without an inbox.
+route("POST", "/auth/forgot-password", { public: true }, ({ db, body }) => {
+  check([[!str(body.identifier, 3), "identifier", "identifier is required, email or phone"]]);
+  const key = body.identifier.trim().toLowerCase();
+  const user = db.users.find((item) => item.email === key || item.phone === body.identifier.trim());
+  const demoResetToken = user && ADMIN_TYPES.includes(user.roleType) ? `mockreset.${user._id}` : undefined;
+  return ok("If that account exists, a reset link has been sent.", demoResetToken ? { demoResetToken } : {});
+});
+
+route("POST", "/auth/reset-password", { public: true }, ({ db, body }) => {
+  check([
+    [!str(body.resetToken, 3), "resetToken", "resetToken is required"],
+    [!strongPassword(body.newPassword), "newPassword", PASSWORD_MESSAGE],
+  ]);
+  const [kind, userId] = String(body.resetToken).split(".");
+  if (kind !== "mockreset" || !byId(db.users, userId)) throw new Fail(400, "This reset link is invalid or has expired");
+  return ok("Password updated. Log in with the new password.", null);
+});
+
 // 1. Dashboard, reports and system configuration
 
 route("GET", "/admin/dashboard", { perm: "reports.read" }, ({ db }) => {
@@ -526,9 +547,11 @@ route("PATCH", "/admin/users/:userId/status", { perm: "users.update", write: tru
   return ok(body.isActive ? "User unblocked" : "User blocked", userRef(db, user._id));
 });
 
-route("GET", "/admin/vendors", { perm: "vendors.read" }, ({ db, query }) => {
+route("GET", "/admin/vendors", { perm: "vendors.read" }, ({ db, query, actor }) => {
   const kycStatus = enumQuery(query, "kycStatus", KYC_STATUSES);
   const isStoreActive = boolQuery(query, "isStoreActive");
+  // executiveId=me is proposed in the vendor API doc: it resolves to the caller.
+  if (query.executiveId === "me") query.executiveId = actor._id;
   if (query.executiveId) requireId(query.executiveId, "executiveId");
   const match = searchMatch([(row) => row.storeName, (row) => row.businessName, (row) => row.gstin, (row) => row.pan], query.search);
   const rows = db.vendorProfiles
@@ -546,6 +569,19 @@ route("PATCH", "/admin/vendors/:vendorId/status", { perm: "vendors.update", writ
   if (!vendor) throw new Fail(404, "Vendor not found");
   vendor.isStoreActive = body.isStoreActive;
   return ok(body.isStoreActive ? "Store activated" : "Store deactivated", populateVendor(db, vendor));
+});
+
+// Proposed in the vendor API doc; not in v1.1.0 yet.
+route("PATCH", "/admin/vendors/:vendorId/executive", { perm: "vendors.update", write: true }, ({ db, params, body }) => {
+  requireId(params.vendorId, "vendorId");
+  check([[!isId(body.executiveId), "executiveId", "executiveId must be a valid ObjectId"]]);
+  const vendor = byId(db.vendorProfiles, params.vendorId);
+  if (!vendor) throw new Fail(404, "Vendor not found");
+  const executive = byId(db.users, body.executiveId);
+  if (!executive || executive.roleType !== "sub_admin") throw new Fail(400, "executiveId must belong to a sub-admin");
+  if (!executive.isActive) throw new Fail(400, "That sub-admin is blocked");
+  vendor.onboardedByExecutiveId = executive._id;
+  return ok(`Vendor assigned to ${executive.name}`, populateVendor(db, vendor));
 });
 
 route("GET", "/admin/kyc/submissions", { perm: "kyc.read" }, ({ db, query }) => {
@@ -979,6 +1015,64 @@ route("POST", "/affiliates/admin/payouts", { perm: "affiliates.update", write: t
   profile.paidEarnings += total;
   profile.pendingEarnings = Math.max(0, profile.pendingEarnings - total);
   return ok("Payout processed", { affiliate: populateAffiliate(db, profile), paidCommissions: commissions.length, totalPaid: total });
+});
+
+// 7. Returns. Proposed in the customer API doc; not in v1.1.0 yet.
+
+const RETURN_STATUSES = ["requested", "approved", "rejected", "picked_up", "received", "refunded"];
+const RETURN_NEXT = { requested: ["approved", "rejected"], approved: ["picked_up"], picked_up: ["received"], received: ["refunded"] };
+
+function populateReturn(db, row) {
+  const order = byId(db.masterOrders, row.masterOrderId);
+  return { ...row, customerId: userRef(db, row.customerId), vendorId: vendorRef(db, row.vendorId), orderNumber: order?.orderNumber || "" };
+}
+
+route("GET", "/admin/returns", { perm: "orders.read" }, ({ db, query }) => {
+  const status = enumQuery(query, "status", RETURN_STATUSES);
+  const rows = (db.returns || []).filter((row) => !status || row.status === status).sort(newestFirst).map((row) => populateReturn(db, row));
+  const { data, meta } = paginate(rows, query);
+  return ok("Returns retrieved", data, { meta });
+});
+
+route("PATCH", "/admin/returns/:returnId", { perm: "orders.update", write: true }, ({ db, params, body, actor }) => {
+  requireId(params.returnId, "returnId");
+  check([
+    [!RETURN_STATUSES.slice(1).includes(body.action), "action", "action must be one of approved, rejected, picked_up, received, refunded"],
+    [body.action === "rejected" && !str(body.remarks, 3), "remarks", "remarks are required to reject a return"],
+    [given(body.refundAmount) && !num(body.refundAmount, 0), "refundAmount", "refundAmount must be a number >= 0"],
+  ]);
+  const row = byId(db.returns || [], params.returnId);
+  if (!row) throw new Fail(404, "Return not found");
+  if (!(RETURN_NEXT[row.status] || []).includes(body.action)) throw new Fail(400, `A ${row.status} return cannot move to ${body.action}`);
+  const { order, item } = findSubOrder(db, row.subOrderId) || {};
+  const itemTotal = row.items.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
+  if (body.action === "refunded") {
+    const amount = given(body.refundAmount) ? body.refundAmount : itemTotal;
+    if (amount > itemTotal) throw new Fail(400, "refundAmount cannot be more than the item total");
+    row.refundAmount = amount;
+    for (const line of row.items) {
+      const product = byId(db.products, line.productId);
+      if (product) product.stock += line.quantity;
+    }
+    for (const commission of db.affiliateCommissions.filter((entry) => entry.subOrderId === row.subOrderId && ["pending", "approved"].includes(entry.status))) {
+      commission.status = "cancelled";
+      const profile = byId(db.affiliateProfiles, commission.affiliateId);
+      if (profile) profile.pendingEarnings = Math.max(0, profile.pendingEarnings - commission.amount);
+    }
+    if (item) {
+      item.orderStatus = "returned";
+      item.statusHistory.push({ status: "returned", note: `Refund ${amount}`, updatedBy: actor._id, timestamp: now() });
+    }
+    if (order && order.subOrders.every((sub) => ["returned", "cancelled"].includes(sub.orderStatus))) order.paymentStatus = "refunded";
+  }
+  if (body.action === "rejected" && item) {
+    item.orderStatus = "delivered";
+    item.statusHistory.push({ status: "delivered", note: "Return rejected", updatedBy: actor._id, timestamp: now() });
+  }
+  row.status = body.action;
+  if (given(body.remarks)) row.remarks = String(body.remarks).trim();
+  row.history.push({ status: body.action, note: String(body.remarks || "").trim(), updatedBy: actor._id, timestamp: now() });
+  return ok("Return updated", populateReturn(db, row));
 });
 
 // ---- entry point -----------------------------------------------------------

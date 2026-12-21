@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { statusLabel } from "../../data/account";
+import { returnReasons, returnSteps, returnWindowEnds, statusLabel } from "../../data/account";
 import { useStore } from "../../context/StoreContext";
 import { formatInr } from "../../utils/currency";
 import Shot from "../ui/Shot";
@@ -15,6 +16,7 @@ export function OrderDetailPage() {
   const navigate = useNavigate();
   const order = useOrder();
   const { cancelOrder } = useStore();
+  const [returning, setReturning] = useState(false);
 
   if (!order) {
     return (
@@ -29,7 +31,10 @@ export function OrderDetailPage() {
     );
   }
 
-  const canCancel = !["delivered", "cancelled", "cancel_requested"].includes(order.status);
+  const canCancel = !["delivered", "cancelled", "cancel_requested", "return_requested", "returned"].includes(order.status);
+  const windowEnds = returnWindowEnds(order);
+  const canReturn = order.status === "delivered" && windowEnds && windowEnds.getTime() > Date.now();
+  const endsLabel = windowEnds ? windowEnds.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "";
 
   return (
     <main className="shop-page">
@@ -43,8 +48,10 @@ export function OrderDetailPage() {
           <h1>{order.id}</h1>
           <span className="pill">{statusLabel(order.status)}</span>
         </div>
+        {order.returnRequest ? <ReturnStatus order={order} /> : null}
+        {returning ? <ReturnForm order={order} onClose={() => setReturning(false)} /> : null}
         <section className="panel">
-          <OrderTimeline status={order.status} />
+          <OrderTimeline status={["return_requested", "returned"].includes(order.status) ? "delivered" : order.status} />
           {order.partner ? (
             <p className="status-note">
               {order.partner} · AWB {order.awb}
@@ -107,6 +114,17 @@ export function OrderDetailPage() {
                 Request cancellation
               </button>
             ) : null}
+            {canReturn && !returning ? (
+              <>
+                <button className="btn btn--line btn--block" type="button" onClick={() => setReturning(true)}>
+                  Return items
+                </button>
+                <p className="hint">Returns are open until {endsLabel}.</p>
+              </>
+            ) : null}
+            {order.status === "delivered" && windowEnds && !canReturn ? (
+              <p className="hint">The {7}-day return window closed on {endsLabel}.</p>
+            ) : null}
             <button className="text-link" type="button" onClick={() => navigate("/track")}>
               Track another order
             </button>
@@ -114,6 +132,97 @@ export function OrderDetailPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+function ReturnForm({ order, onClose }) {
+  const { requestReturn } = useStore();
+  const [itemIds, setItemIds] = useState(order.items.length === 1 ? [order.items[0].id] : []);
+  const [reason, setReason] = useState("");
+  const [comments, setComments] = useState("");
+  const [error, setError] = useState("");
+  const refund = order.items.filter((item) => itemIds.includes(item.id)).reduce((sum, item) => sum + item.price * item.qty, 0);
+
+  const toggle = (id) => setItemIds((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
+
+  const submit = (event) => {
+    event.preventDefault();
+    const problem = requestReturn(order.id, { itemIds, reason, comments });
+    setError(problem);
+    if (!problem) onClose();
+  };
+
+  return (
+    <form className="panel return-form" onSubmit={submit}>
+      <h2>Return items</h2>
+      <fieldset>
+        <legend>Which items?</legend>
+        {order.items.map((item) => (
+          <label key={item.id} className="return-item">
+            <input type="checkbox" checked={itemIds.includes(item.id)} onChange={() => toggle(item.id)} />
+            <Shot src={item.image} alt="" />
+            <span>
+              {item.name}
+              {item.qty > 1 ? ` × ${item.qty}` : ""}
+            </span>
+            <strong>{formatInr(item.price * item.qty)}</strong>
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        Reason
+        <select value={reason} onChange={(event) => setReason(event.target.value)}>
+          <option value="">Choose a reason</option>
+          {returnReasons.map(([id, text]) => (
+            <option key={id} value={id}>{text}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Tell us more (optional)
+        <textarea value={comments} onChange={(event) => setComments(event.target.value)} placeholder="What is wrong with the item?" />
+      </label>
+      {error ? <p className="auth__error">{error}</p> : null}
+      <p className="hint">
+        Refund of {formatInr(refund)} goes back to {order.payment} after the courier picks the item up and it passes a check.
+      </p>
+      <div className="form-actions">
+        <button className="btn" type="submit">Request return</button>
+        <button className="btn btn--line" type="button" onClick={onClose}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function ReturnStatus({ order }) {
+  const request = order.returnRequest;
+  const current = returnSteps.findIndex((step) => step.id === request.status);
+  const reason = returnReasons.find(([id]) => id === request.reason)?.[1] || request.reason;
+  const items = order.items.filter((item) => request.itemIds.includes(item.id));
+
+  return (
+    <section className="panel return-status">
+      <div className="order-card__top">
+        <div>
+          <strong>Return {request.id}</strong>
+          <p>Requested on {request.requestedOn} · {reason}</p>
+        </div>
+        <span className={`pill ${request.status === "refunded" ? "is-done" : ""}`}>{returnSteps[current]?.label || request.status}</span>
+      </div>
+      <ol className="timeline">
+        {returnSteps.map((step, index) => (
+          <li key={step.id} className={index < current ? "is-done" : index === current ? "is-current" : ""}>
+            <span />
+            {step.label}
+          </li>
+        ))}
+      </ol>
+      <p className="status-note">
+        {items.map((item) => item.name).join(", ")} · Refund {formatInr(request.refundAmount)}
+        {request.status === "requested" ? ". GadgetBaba reviews returns within 2 working days." : ""}
+        {request.refundNote ? `. ${request.refundNote}` : ""}
+      </p>
+    </section>
   );
 }
 

@@ -3,7 +3,7 @@ import { normalizePermissions } from "../../permissions";
 // Demo data for the in-browser mock API. Field names follow admin-panel-api.json v1.1.0
 // (Product.title/sellingPrice, MasterOrder.grandTotal, SubOrder items with unitPrice/totalPrice,
 // statusHistory[].timestamp, VendorProfile.kycDocuments[]).
-const KEY = "gadgetbaba-admin-mock-v3";
+const KEY = "gadgetbaba-admin-mock-v4";
 
 const id = (n) => `65f1a2b3c4d5${String(n).padStart(12, "0")}`;
 const at = (day) => new Date(`${day}T10:00:00.000Z`).toISOString();
@@ -213,7 +213,7 @@ function seed() {
         sub(804, 301, [line(506, "Anker 20W Charger", 1, 999, 50)], "received", "2026-12-14", ["received"]),
       ]),
       order(704, "GB-2026-10398", 24, "2026-11-28", "razorpay", "paid", "", address("Vikram Rao", "+919833344455", "5 MG Road", "Bengaluru", "Karnataka", "560001"), [
-        sub(805, 301, [line(502, "Sony WH-CH520", 1, 3999, 147)], "delivered", "2026-11-28", ["received", "processing", "ready_for_dispatch", "partner_assigned", "dispatched", "in_transit", "delivered"], 601, "AWB555120"),
+        sub(805, 301, [line(502, "Sony WH-CH520", 1, 3999, 147)], "return_requested", "2026-11-28", ["received", "processing", "ready_for_dispatch", "partner_assigned", "dispatched", "in_transit", "delivered", "return_requested"], 601, "AWB555120"),
       ]),
       order(705, "GB-2026-10377", 25, "2026-11-20", "phonepe", "failed", "", address("Meera Pillai", "+919844455566", "21 Boat Club Road", "Chennai", "Tamil Nadu", "600028"), [
         sub(806, 302, [line(503, "boAt Wave Call Plus", 1, 1499, 60)], "cancelled", "2026-11-20", ["received", "cancelled"]),
@@ -236,6 +236,23 @@ function seed() {
       { _id: id(953), affiliateId: id(902), masterOrderId: id(702), subOrderId: id(802), amount: 120, status: "pending", payoutReference: "", createdAt: at("2026-12-12") },
       { _id: id(954), affiliateId: id(902), masterOrderId: id(706), subOrderId: id(807), amount: 500, status: "paid", payoutReference: "NEFT-UTR-1001", createdAt: at("2026-11-02") },
     ],
+    // Returns are proposed in the customer API doc (GET/PATCH /admin/returns); not in v1.1.0 yet.
+    returns: [
+      {
+        _id: id(1001), returnNumber: "RT-2026-0012", masterOrderId: id(704), subOrderId: id(805), customerId: id(24), vendorId: id(301),
+        items: [{ productId: id(502), title: "Sony WH-CH520", quantity: 1, unitPrice: 3999 }],
+        reason: "defective", comments: "Left ear cup has no sound.", status: "requested", refundAmount: 3999, remarks: "",
+        history: [{ status: "requested", note: "Left ear cup has no sound.", timestamp: at("2026-12-18") }],
+        createdAt: at("2026-12-18"),
+      },
+      {
+        _id: id(1002), returnNumber: "RT-2026-0007", masterOrderId: id(706), subOrderId: id(807), customerId: id(21), vendorId: id(302),
+        items: [{ productId: id(503), title: "boAt Wave Call Plus", quantity: 2, unitPrice: 1499 }],
+        reason: "not_as_described", comments: "Strap colour is different from the photos.", status: "refunded", refundAmount: 2998, remarks: "Refund sent to the original card.",
+        history: ["requested", "approved", "picked_up", "received", "refunded"].map((status, index) => ({ status, note: "", timestamp: new Date(new Date("2026-11-10T10:00:00.000Z").getTime() + index * 86400000).toISOString() })),
+        createdAt: at("2026-11-10"),
+      },
+    ],
     notificationLog: [],
   };
 }
@@ -243,7 +260,7 @@ function seed() {
 export function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved?.users && saved?.roles && saved?.masterOrders) return saved;
+    if (saved?.users && saved?.roles && saved?.masterOrders && saved?.returns) return saved;
   } catch {
     /* fall through to seed */
   }

@@ -15,6 +15,7 @@ import { OrderDetailPage, OrderSuccessPage } from "./components/orders/OrderDeta
 import TrackPage from "./components/orders/TrackPage";
 import AccountPage from "./components/account/AccountPage";
 import HelpPage from "./components/help/HelpPage";
+import { captureReferral } from "./utils/affiliate";
 
 function ProductRoute() {
   const { productId = "" } = useParams();
@@ -22,7 +23,12 @@ function ProductRoute() {
 }
 
 export default function App() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
+
+  // Any page opened with ?ref=CODE credits that affiliate (customer API doc, decision 4).
+  useEffect(() => {
+    captureReferral(search, pathname);
+  }, [search, pathname]);
 
   useEffect(() => {
     if (hash) {

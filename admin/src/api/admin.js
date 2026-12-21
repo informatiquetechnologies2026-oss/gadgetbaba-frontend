@@ -6,6 +6,8 @@ export const api = {
   // 0. Authentication and session
   login: (body) => request("POST", "/auth/login", { body }),
   me: () => request("GET", "/auth/me"),
+  forgotPassword: (identifier) => request("POST", "/auth/forgot-password", { body: { identifier } }),
+  resetPassword: (body) => request("POST", "/auth/reset-password", { body }),
 
   // 1. Dashboard, reports and system configuration
   dashboard: () => request("GET", "/admin/dashboard"),
@@ -32,6 +34,7 @@ export const api = {
   createUser: (body) => request("POST", "/admin/users", { body }),
   setUserStatus: (userId, isActive) => request("PATCH", `/admin/users/${userId}/status`, { body: { isActive } }),
   listVendors: (query) => request("GET", "/admin/vendors", { query }),
+  assignVendorExecutive: (vendorId, executiveId) => request("PATCH", `/admin/vendors/${vendorId}/executive`, { body: { executiveId } }),
   setVendorStatus: (vendorId, isStoreActive) => request("PATCH", `/admin/vendors/${vendorId}/status`, { body: { isStoreActive } }),
   listKycSubmissions: (query) => request("GET", "/admin/kyc/submissions", { query }),
   reviewKyc: (vendorId, body) => request("PATCH", `/admin/kyc/${vendorId}/review`, { body }),
@@ -64,4 +67,9 @@ export const api = {
   listAffiliateCommissions: (affiliateId, query) => request("GET", `/admin/affiliates/${affiliateId}/commissions`, { query }),
   updateCommissionRules: (body) => request("POST", "/affiliates/admin/commission-rules", { body }),
   processPayout: (body) => request("POST", "/affiliates/admin/payouts", { body }),
+
+  // 7. Proposed in the vendor and customer API docs, not in v1.1.0 yet:
+  // forgotPassword, resetPassword and assignVendorExecutive above, and returns here.
+  listReturns: (query) => request("GET", "/admin/returns", { query }),
+  updateReturn: (returnId, body) => request("PATCH", `/admin/returns/${returnId}`, { body }),
 };

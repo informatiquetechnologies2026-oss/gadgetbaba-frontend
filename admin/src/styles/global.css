@@ -144,3 +144,7 @@ table tr.total-row td { font-weight: 800; border-top: 2px solid var(--line); }
   .login__hero h1 { font-size: 34px; }
   .login__panel { padding: 24px; }
 }
+
+/* Vendors: executive picker in a table cell, and checkboxes in the toolbar */
+.inline-select { height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: white; font: inherit; font-weight: 500; max-width: 180px; }
+.toolbar > .check { align-self: center; padding: 0 4px; white-space: nowrap; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { categories, navLinks } from "../../data/home";
+import { subCategories } from "../../data/catalog";
 import { useStore } from "../../context/StoreContext";
 import Logo from "../ui/Logo";
 import Icon from "../ui/Icons";
@@ -114,6 +115,22 @@ export default function Header() {
                     >
                       {category.label}
                     </a>
+                    {(subCategories[category.id] || []).length > 1 ? (
+                      <span className="cats__subs">
+                        {subCategories[category.id].map(([id, text]) => (
+                          <a
+                            key={id}
+                            href={`/c/${category.id}?sub=${id}`}
+                            onClick={(event) => {
+                              event.preventDefault();
+                              goNav(`/c/${category.id}?sub=${id}`);
+                            }}
+                          >
+                            {text}
+                          </a>
+                        ))}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>

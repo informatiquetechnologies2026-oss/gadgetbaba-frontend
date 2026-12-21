@@ -48,6 +48,61 @@ export const catalog = [
   { id: "smart-bulb", name: "Syska Smart Bulb", brand: "Syska", category: "smart-home", rating: 4.2, reviews: "900", price: 499, mrp: 999, off: 50, image: photos.smartHome },
 ];
 
+// Sub-categories (PDF section 2: "browse categories and sub-categories"). With the API
+// they come from GET /categories as a tree.
+export const subCategories = {
+  mobiles: [["iphone", "iPhone"], ["android-phones", "Android phones"]],
+  laptops: [["macbooks", "MacBooks"], ["windows-laptops", "Windows laptops"]],
+  tablets: [["ipad", "iPad"], ["android-tablets", "Android tablets"]],
+  audio: [["headphones", "Headphones"], ["earbuds", "Wireless earbuds"]],
+  "smart-watches": [["calling-watches", "Calling watches"], ["fitness", "Fitness watches"]],
+  tv: [["4k-tv", "4K TVs"], ["led-tv", "LED TVs"]],
+  cameras: [["mirrorless", "Mirrorless"], ["action", "Action cameras"]],
+  gaming: [["controllers", "Controllers"]],
+  accessories: [["cables", "Cables"], ["chargers", "Chargers"]],
+  "home-lifestyle": [["wellness", "Wellness"], ["lighting", "Lighting"]],
+  "smart-home": [["smart-plugs", "Smart plugs"], ["smart-lighting", "Smart lighting"]],
+};
+
+export function subCategoryName(categoryId, subId) {
+  return (subCategories[categoryId] || []).find(([id]) => id === subId)?.[1] || "";
+}
+
+// Sub-category and units in stock for each product. Stock comes from the seller's listing.
+const details = {
+  "iphone-15": ["iphone", 14], "galaxy-s24": ["android-phones", 22], "pixel-8": ["android-phones", 3], "oneplus-12": ["android-phones", 18],
+  "macbook-air-m3": ["macbooks", 6], "yoga-slim": ["windows-laptops", 9],
+  "ipad-10": ["ipad", 12], "tab-s9": ["android-tablets", 7],
+  "sony-wh": ["headphones", 40], "realme-buds": ["earbuds", 25], "airpods-pro": ["earbuds", 11], "airdopes-141": ["earbuds", 60],
+  "boat-wave": ["calling-watches", 80], "noise-colorfit": ["fitness", 30],
+  "bravia-43": ["4k-tv", 4], "crystal-43": ["led-tv", 8],
+  "alpha-zv": ["mirrorless", 5], "gopro-hero": ["action", 0],
+  dualsense: ["controllers", 16], "xbox-pad": ["controllers", 2],
+  "usb-c-cable": ["cables", 120], "anker-charger": ["chargers", 90],
+  diffuser: ["wellness", 35], "desk-lamp": ["lighting", 0],
+  "smart-plug": ["smart-plugs", 70], "smart-bulb": ["smart-lighting", 150],
+};
+for (const item of catalog) {
+  const [sub, stock] = details[item.id] || ["", 10];
+  item.sub = sub;
+  item.stock = stock;
+}
+
+export const LOW_STOCK = 5;
+
+// Units left for a product or a cart line (cart lines of variants use "<id>-<variant>").
+export function stockOf(id) {
+  const item = findCatalogItem(id);
+  return item ? item.stock : null;
+}
+
+export function stockLabel(stock) {
+  if (stock === null || stock === undefined) return { tone: "ok", text: "In stock" };
+  if (stock <= 0) return { tone: "out", text: "Out of stock" };
+  if (stock <= LOW_STOCK) return { tone: "low", text: `Only ${stock} left` };
+  return { tone: "ok", text: "In stock" };
+}
+
 export function findCatalogItem(id) {
   if (!id) return null;
   return catalog.find((item) => item.id === id) || catalog.find((item) => id.startsWith(`${item.id}-`)) || null;

@@ -73,7 +73,7 @@ function refreshTokens() {
   return refreshing;
 }
 
-const AUTH_PATHS = ["/auth/login", "/auth/refresh-token"];
+const AUTH_PATHS = ["/auth/login", "/auth/refresh-token", "/auth/forgot-password", "/auth/reset-password"];
 
 // Returns the JSON envelope { success, statusCode, message, data, meta }.
 // With raw: true it returns the Response itself, for the CSV download.

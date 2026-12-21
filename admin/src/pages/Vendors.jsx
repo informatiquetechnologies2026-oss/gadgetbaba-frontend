@@ -3,7 +3,7 @@ import { api } from "../api/admin";
 import { useAuth } from "../context/Auth";
 import { useApi, useFilters } from "../hooks/useApi";
 import { day, label, refName } from "../utils";
-import { Field, Guard, PageHead, Pager, Pill, SearchBox, Select, Status } from "../components/ui";
+import { Field, Guard, PageHead, Pager, Pill, SearchBox, Select, Status, Toggle } from "../components/ui";
 
 const KYC_STATUSES = ["not_submitted", "pending", "approved", "rejected", "correction_required"];
 
@@ -24,14 +24,21 @@ export function Vendors() {
 }
 
 function VendorList() {
-  const { can, run } = useAuth();
+  const { can, run, isSuper } = useAuth();
   const executives = useExecutives();
   const [filters, set] = useFilters({ kycStatus: "", isStoreActive: "", executiveId: "", search: "" });
   const { data, meta, loading, error, reload } = useApi(() => api.listVendors(filters), JSON.stringify(filters));
   const canUpdate = can("vendors", "update");
+  const mine = filters.executiveId === "me";
 
   async function toggle(vendor) {
     if (await run(api.setVendorStatus(vendor._id, !vendor.isStoreActive))) reload();
+  }
+
+  // PATCH /admin/vendors/:vendorId/executive is proposed in the vendor API doc (PDF section 16).
+  async function assign(vendor, executiveId) {
+    if (!executiveId || executiveId === vendor.onboardedByExecutiveId?._id) return;
+    if (await run(api.assignVendorExecutive(vendor._id, executiveId))) reload();
   }
 
   return (
@@ -41,22 +48,30 @@ function VendorList() {
         <SearchBox value={filters.search} onSearch={(value) => set("search", value)} placeholder="Search store, business, GSTIN or PAN" />
         <Select value={filters.kycStatus} onChange={(value) => set("kycStatus", value)} options={KYC_STATUSES} all="Any KYC status" ariaLabel="KYC status" />
         <Select value={filters.isStoreActive} onChange={(value) => set("isStoreActive", value)} options={[["true", "Store active"], ["false", "Store inactive"]]} all="Any store status" ariaLabel="Store status" />
-        {executives ? (
+        {executives && !mine ? (
           <Select value={filters.executiveId} onChange={(value) => set("executiveId", value)} options={executives.map((item) => [item._id, item.name])} all="Any executive" ariaLabel="Onboarded by" />
         ) : null}
+        {!isSuper ? <Toggle checked={mine} onChange={(checked) => set("executiveId", checked ? "me" : "")}>Only my vendors</Toggle> : null}
       </div>
       <Status loading={loading && !data} error={error} onRetry={reload} empty={data?.length === 0 ? "No vendors match these filters." : ""} />
       {data?.length ? (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Store</th><th>Owner</th><th>GSTIN / PAN</th><th>Onboarded by</th><th>Joined</th><th>KYC</th><th>Store</th><th></th></tr></thead>
+            <thead><tr><th>Store</th><th>Owner</th><th>GSTIN / PAN</th><th>Executive</th><th>Joined</th><th>KYC</th><th>Store</th><th></th></tr></thead>
             <tbody>
               {data.map((vendor) => (
                 <tr key={vendor._id}>
                   <td><strong>{vendor.storeName}</strong><small>{vendor.businessName}</small></td>
                   <td>{refName(vendor.userId)}<small>{vendor.userId?.phone}</small></td>
                   <td>{vendor.gstin || "—"}<small>{vendor.pan || "—"}</small></td>
-                  <td>{refName(vendor.onboardedByExecutiveId)}</td>
+                  <td>
+                    {canUpdate && executives ? (
+                      <select className="inline-select" value={vendor.onboardedByExecutiveId?._id || ""} onChange={(event) => assign(vendor, event.target.value)} aria-label={`Executive for ${vendor.storeName}`}>
+                        {!vendor.onboardedByExecutiveId ? <option value="">Not assigned</option> : null}
+                        {executives.filter((item) => item.isActive || item._id === vendor.onboardedByExecutiveId?._id).map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
+                      </select>
+                    ) : refName(vendor.onboardedByExecutiveId)}
+                  </td>
                   <td>{day(vendor.createdAt)}</td>
                   <td><Pill status={vendor.kycStatus} /></td>
                   <td><Pill status={vendor.isStoreActive} /></td>

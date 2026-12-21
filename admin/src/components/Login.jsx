@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { api } from "../api/admin";
 import { USE_MOCK } from "../api/config";
 import { resetMock } from "../api/mock/db";
 import { useAuth } from "../context/Auth";
@@ -21,6 +22,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
   if (user) return <Navigate to="/" replace />;
 
   async function signIn(nextEmail, nextPassword) {
@@ -51,6 +53,8 @@ export default function Login() {
         </p>
       </section>
       <section className="login__panel">
+        {forgot ? <ForgotPassword initial={email} onBack={() => setForgot(false)} /> : (
+        <>
         <h2>Admin login</h2>
         <form
           onSubmit={(event) => {
@@ -63,6 +67,7 @@ export default function Login() {
           {error ? <p className="error">{error}</p> : null}
           <button className="btn btn--block" type="submit" disabled={busy}>{busy ? "Signing in…" : "Login"}</button>
         </form>
+        <button className="text-btn" type="button" onClick={() => { setForgot(true); setError(""); }}>Forgot password?</button>
         {USE_MOCK ? (
           <>
             <p className="lede">Demo accounts. Any password works in demo mode.</p>
@@ -87,7 +92,54 @@ export default function Login() {
             </button>
           </>
         ) : null}
+        </>
+        )}
       </section>
     </div>
+  );
+}
+
+// POST /auth/forgot-password always answers 200, so it never reveals whether the account exists.
+// The backend emails a link to /reset-password?token=…. In demo mode the mock returns that token.
+function ForgotPassword({ initial, onBack }) {
+  const [identifier, setIdentifier] = useState(initial);
+  const [sent, setSent] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api.forgotPassword(identifier.trim());
+      setSent(result);
+    } catch (problem) {
+      setError(problem.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <h2>Reset your password</h2>
+      {sent ? (
+        <>
+          <p className="lede">{sent.message || "If that account exists, a reset link has been sent."} The link opens a page to choose a new password.</p>
+          {sent.data?.demoResetToken ? (
+            <Link className="btn btn--block" to={`/reset-password?token=${encodeURIComponent(sent.data.demoResetToken)}`}>Open the reset link (demo)</Link>
+          ) : null}
+        </>
+      ) : (
+        <form onSubmit={submit}>
+          <p className="lede">Enter the email or phone on your admin account. We send a reset link to its email.</p>
+          <Field label="Email or phone"><input value={identifier} onChange={(event) => setIdentifier(event.target.value)} autoComplete="username" required /></Field>
+          {error ? <p className="error">{error}</p> : null}
+          <button className="btn btn--block" type="submit" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
+        </form>
+      )}
+      <button className="text-btn" type="button" onClick={onBack}>Back to login</button>
+    </>
   );
 }

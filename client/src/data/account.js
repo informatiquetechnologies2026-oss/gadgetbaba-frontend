@@ -13,6 +13,37 @@ export const seedAddresses = [
   },
 ];
 
+function daysAgo(days) {
+  return new Date(Date.now() - days * 24 * 3600 * 1000);
+}
+
+function dayLabel(date) {
+  return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+// Returns are allowed for 7 days after delivery (customer API doc, decision 3).
+export const RETURN_DAYS = 7;
+
+export const returnReasons = [
+  ["defective", "Item is defective or not working"],
+  ["damaged", "Arrived damaged"],
+  ["wrong_item", "Wrong item sent"],
+  ["not_as_described", "Not as described"],
+  ["changed_mind", "No longer needed"],
+];
+
+export const returnSteps = [
+  { id: "requested", label: "Requested" },
+  { id: "approved", label: "Approved" },
+  { id: "picked_up", label: "Picked up" },
+  { id: "refunded", label: "Refunded" },
+];
+
+export function returnWindowEnds(order) {
+  if (!order.deliveredOn) return null;
+  return new Date(new Date(order.deliveredOn).getTime() + RETURN_DAYS * 24 * 3600 * 1000);
+}
+
 export const orderSteps = [
   { id: "placed", label: "Placed" },
   { id: "processing", label: "Processing" },
@@ -31,6 +62,8 @@ export const statusLabels = {
   delivered: "Delivered",
   cancel_requested: "Cancel requested",
   cancelled: "Cancelled",
+  return_requested: "Return requested",
+  returned: "Returned",
 };
 
 export function statusLabel(status) {
@@ -40,7 +73,7 @@ export function statusLabel(status) {
 export const seedOrders = [
   {
     id: "GB10421",
-    placedOn: "18 Oct 2026",
+    placedOn: dayLabel(daysAgo(2)),
     status: "in_transit",
     payment: "Razorpay",
     couponCode: "",
@@ -65,7 +98,8 @@ export const seedOrders = [
   },
   {
     id: "GB10302",
-    placedOn: "02 Oct 2026",
+    placedOn: dayLabel(daysAgo(8)),
+    deliveredOn: daysAgo(3).toISOString(),
     status: "delivered",
     payment: "PhonePe",
     couponCode: "BABA500",
@@ -99,7 +133,34 @@ export const seedOrders = [
   },
 ];
 
+seedOrders.push({
+  id: "GB10188",
+  placedOn: dayLabel(daysAgo(45)),
+  deliveredOn: daysAgo(40).toISOString(),
+  status: "returned",
+  payment: "Razorpay",
+  couponCode: "",
+  subtotal: 1399,
+  savings: 1600,
+  discount: 0,
+  total: 1399,
+  partner: "Delhivery",
+  awb: "GBDL70112",
+  address: seedAddresses[0],
+  items: [{ id: "airdopes-141", name: "boAt Airdopes 141", detail: "Bold Black", price: 1399, mrp: 2999, qty: 1, image: photos.airdopes }],
+  returnRequest: {
+    id: "RT-2026-0003",
+    itemIds: ["airdopes-141"],
+    reason: "defective",
+    comments: "Right earbud does not charge.",
+    status: "refunded",
+    requestedOn: dayLabel(daysAgo(38)),
+    refundAmount: 1399,
+    refundNote: "Refunded to the original payment method.",
+  },
+});
+
 export const referredOrders = [
-  { id: "GB99102", date: "02 Oct 2026", item: "Apple iPhone 15", amount: 57999, commission: 1740, status: "Delivered" },
-  { id: "GB99188", date: "18 Oct 2026", item: "Sony WH-CH520", amount: 2999, commission: 90, status: "In Transit" },
+  { id: "GB99102", date: "02 Oct 2026", item: "Apple iPhone 15", amount: 57999, commission: 2900, status: "Approved" },
+  { id: "GB99188", date: "18 Oct 2026", item: "Sony WH-CH520", amount: 2999, commission: 150, status: "Pending" },
 ];
