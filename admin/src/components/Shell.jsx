@@ -1,11 +1,13 @@
 import { NavLink, Navigate, Outlet } from "react-router-dom";
-import { MODULES } from "../data/roles";
-import { useAdmin } from "../context/Store";
+import { USE_MOCK } from "../api/config";
+import { useAuth } from "../context/Auth";
+import { NAV } from "../nav";
+import { label } from "../utils";
 
 export default function Shell() {
-  const { state, menus, flash, logout } = useAdmin();
-  if (!state.session) return <Navigate to="/login" replace />;
-  const links = MODULES.filter(([id]) => menus.includes(id));
+  const auth = useAuth();
+  if (!auth.user) return <Navigate to="/login" replace />;
+  const links = NAV.filter((item) => item.allow(auth));
 
   return (
     <div className="app">
@@ -18,23 +20,26 @@ export default function Shell() {
           </div>
         </div>
         <nav className="nav">
-          {links.map(([id, label, to]) => (
-            <NavLink key={id} to={to} end={to === "/"}>
-              {label}
+          {links.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.to === "/"}>
+              {item.label}
             </NavLink>
           ))}
         </nav>
-        <button className="text-btn" type="button" onClick={logout}>Log out</button>
+        <button className="text-btn" type="button" onClick={auth.logout}>Log out</button>
       </aside>
       <div className="workspace">
         <header className="top">
           <div>
-            <strong>{state.session.name}</strong>
-            <span>{state.session.title}</span>
+            <strong>{auth.user.name}</strong>
+            <span>{auth.user.email}</span>
           </div>
-          <span className="pill pill--wait">{state.session.title}</span>
+          <div className="row-actions">
+            {USE_MOCK ? <span className="pill pill--mute" title="No backend URL is set. Data comes from the in-browser mock API.">Demo data</span> : null}
+            <span className="pill pill--wait">{label(auth.user.roleType)}</span>
+          </div>
         </header>
-        {flash ? <p className="flash">{flash}</p> : null}
+        {auth.flash ? <p className={`flash flash--${auth.flash.tone}`} role="status">{auth.flash.text}</p> : null}
         <main className="content">
           <Outlet />
         </main>

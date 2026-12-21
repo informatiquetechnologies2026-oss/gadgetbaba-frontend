@@ -2,12 +2,15 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Shell from "./components/Shell";
 import Login from "./components/Login";
 import Dashboard from "./pages/Dashboard";
-import { Customers, Vendors } from "./pages/People";
+import Users from "./pages/Users";
+import { Kyc, Vendors } from "./pages/Vendors";
 import { Categories, Products } from "./pages/Catalog";
-import { Logistics, OrderDetail, Orders } from "./pages/Fulfillment";
-import { Affiliates, Reports, Revenue } from "./pages/Money";
-import { Kyc, Onboarding } from "./pages/Trust";
-import { Settings, Team } from "./pages/System";
+import { OrderDetail, Orders, Payments } from "./pages/Orders";
+import Logistics from "./pages/Logistics";
+import { Affiliates, Coupons } from "./pages/Growth";
+import Reports from "./pages/Reports";
+import Access from "./pages/Access";
+import Settings from "./pages/Settings";
 
 export default function App() {
   return (
@@ -15,19 +18,19 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route element={<Shell />}>
         <Route index element={<Dashboard />} />
-        <Route path="customers" element={<Customers />} />
+        <Route path="users" element={<Users />} />
         <Route path="vendors" element={<Vendors />} />
-        <Route path="onboarding" element={<Onboarding />} />
         <Route path="kyc" element={<Kyc />} />
-        <Route path="products" element={<Products />} />
         <Route path="categories" element={<Categories />} />
+        <Route path="products" element={<Products />} />
         <Route path="orders" element={<Orders />} />
         <Route path="orders/:orderId" element={<OrderDetail />} />
+        <Route path="payments" element={<Payments />} />
         <Route path="logistics" element={<Logistics />} />
+        <Route path="coupons" element={<Coupons />} />
         <Route path="affiliates" element={<Affiliates />} />
-        <Route path="revenue" element={<Revenue />} />
         <Route path="reports" element={<Reports />} />
-        <Route path="team" element={<Team />} />
+        <Route path="access" element={<Access />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
