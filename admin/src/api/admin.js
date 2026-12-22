@@ -70,6 +70,8 @@ export const api = {
 
   // 7. Proposed in the vendor and customer API docs, not in v1.1.0 yet:
   // forgotPassword, resetPassword and assignVendorExecutive above, and returns here.
+  listCategoryRequests: (query) => request("GET", "/admin/category-requests", { query }),
+  reviewCategoryRequest: (requestId, body) => request("PATCH", `/admin/category-requests/${requestId}`, { body }),
   listReturns: (query) => request("GET", "/admin/returns", { query }),
   updateReturn: (returnId, body) => request("PATCH", `/admin/returns/${returnId}`, { body }),
 };

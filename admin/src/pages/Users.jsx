@@ -82,7 +82,9 @@ function CreateUserForm({ onClose, onDone }) {
 
   async function submit(event) {
     event.preventDefault();
-    const body = { roleType: form.roleType, name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), password: form.password };
+    const body = { roleType: form.roleType, name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() };
+    // v1.2.0: a vendor without a password gets a welcome email to set one.
+    if (form.password || !isVendor) body.password = form.password;
     if (isVendor) {
       body.storeName = form.storeName.trim();
       if (form.businessName.trim()) body.businessName = form.businessName.trim();
@@ -107,7 +109,7 @@ function CreateUserForm({ onClose, onDone }) {
         <Field label="Full name"><input {...field("name")} minLength={2} maxLength={120} required /></Field>
         <Field label="Email"><input type="email" {...field("email")} required /></Field>
         <Field label="Phone" hint="With country code, like +919876543210."><input {...field("phone")} pattern="\+?[1-9]\d{9,14}" required /></Field>
-        <Field label="Password" hint="8+ characters with upper case, lower case and a digit."><input type="password" {...field("password")} minLength={8} autoComplete="new-password" required /></Field>
+        <Field label={isVendor ? "Password (optional)" : "Password"} hint={isVendor ? "Leave empty and the seller gets an email to set their own password." : "8+ characters with upper case, lower case and a digit."}><input type="password" {...field("password")} minLength={8} autoComplete="new-password" required={!isVendor} /></Field>
         {isVendor ? (
           <>
             <Field label="Store name"><input {...field("storeName")} minLength={3} maxLength={150} required /></Field>

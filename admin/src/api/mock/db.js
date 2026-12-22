@@ -3,7 +3,7 @@ import { normalizePermissions } from "../../permissions";
 // Demo data for the in-browser mock API. Field names follow admin-panel-api.json v1.1.0
 // (Product.title/sellingPrice, MasterOrder.grandTotal, SubOrder items with unitPrice/totalPrice,
 // statusHistory[].timestamp, VendorProfile.kycDocuments[]).
-const KEY = "gadgetbaba-admin-mock-v4";
+const KEY = "gadgetbaba-admin-mock-v5";
 
 const id = (n) => `65f1a2b3c4d5${String(n).padStart(12, "0")}`;
 const at = (day) => new Date(`${day}T10:00:00.000Z`).toISOString();
@@ -237,6 +237,11 @@ function seed() {
       { _id: id(954), affiliateId: id(902), masterOrderId: id(706), subOrderId: id(807), amount: 500, status: "paid", payoutReference: "NEFT-UTR-1001", createdAt: at("2026-11-02") },
     ],
     // Returns are proposed in the customer API doc (GET/PATCH /admin/returns); not in v1.1.0 yet.
+    categoryRequests: [
+      { _id: id(1101), vendorId: id(301), name: "Gaming Controllers", parentId: id(405), reason: "We stock wireless gamepads for phones and PCs and need a place to list them.", status: "pending", remarks: "", createdAt: at("2026-12-20") },
+      { _id: id(1102), vendorId: id(302), name: "Projectors", parentId: null, reason: "Mini projectors for home use, about 20 models from three brands.", status: "pending", remarks: "", createdAt: at("2026-12-18") },
+      { _id: id(1103), vendorId: id(301), name: "Vape Pens", parentId: id(405), reason: "Customers keep asking for electronic vape pens.", status: "rejected", remarks: "GadgetBaba does not sell vaping products.", reviewedAt: at("2026-12-10"), createdAt: at("2026-12-08") },
+    ],
     returns: [
       {
         _id: id(1001), returnNumber: "RT-2026-0012", masterOrderId: id(704), subOrderId: id(805), customerId: id(24), vendorId: id(301),

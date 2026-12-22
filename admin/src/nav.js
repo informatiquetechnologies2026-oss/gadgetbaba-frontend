@@ -5,6 +5,7 @@ export const NAV = [
   { to: "/vendors", label: "Vendors", allow: ({ can }) => can("vendors") },
   { to: "/kyc", label: "KYC", allow: ({ can }) => can("kyc") },
   { to: "/categories", label: "Categories", allow: ({ can }) => can("categories") },
+  { to: "/category-requests", label: "Category requests", allow: ({ can }) => can("categories") },
   { to: "/products", label: "Products", allow: ({ can }) => can("products") },
   { to: "/orders", label: "Orders", allow: ({ can }) => can("orders") },
   { to: "/returns", label: "Returns", allow: ({ can }) => can("orders") },

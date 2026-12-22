@@ -8,6 +8,7 @@ import { Kyc, Vendors } from "./pages/Vendors";
 import { Categories, Products } from "./pages/Catalog";
 import { OrderDetail, Orders, Payments } from "./pages/Orders";
 import Returns from "./pages/Returns";
+import CategoryRequests from "./pages/CategoryRequests";
 import Logistics from "./pages/Logistics";
 import { Affiliates, Coupons } from "./pages/Growth";
 import Reports from "./pages/Reports";
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="vendors" element={<Vendors />} />
         <Route path="kyc" element={<Kyc />} />
         <Route path="categories" element={<Categories />} />
+        <Route path="category-requests" element={<CategoryRequests />} />
         <Route path="products" element={<Products />} />
         <Route path="orders" element={<Orders />} />
         <Route path="orders/:orderId" element={<OrderDetail />} />

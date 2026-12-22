@@ -1,101 +1,147 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useSeller } from "../context/Store";
-import { inr, LOW_STOCK, orderTotal } from "../utils";
-import { PageHead, Pill } from "../components/ui";
+import { api } from "../api/vendor";
+import { useAuth } from "../context/Auth";
+import { useApi } from "../hooks/useApi";
+import { day, inr } from "../utils";
+import { PageHead, Pill, Status } from "../components/ui";
 
-// Same buckets as GET /vendor/dashboard in the vendor API doc.
-export const ORDER_GROUPS = {
-  pending: ["placed", "processing", "ready"],
-  dispatched: ["dispatched", "in_transit", "out_for_delivery"],
-  completed: ["delivered"],
-};
-
+// GET /vendor/dashboard
 export default function Dashboard() {
-  const { shop, active } = useSeller();
-  const { products, orders, user } = shop;
-  const count = (group) => orders.filter((order) => ORDER_GROUPS[group].includes(order.status)).length;
-  const revenue = orders.filter((order) => order.status === "delivered").reduce((sum, order) => sum + orderTotal(order), 0);
-  const inReview = products.filter((item) => item.approval === "pending").length;
-  const rejected = products.filter((item) => item.approval === "rejected").length;
-  const lowStock = products.filter((item) => item.approval === "approved" && item.qty <= LOW_STOCK);
-
-  const orderStats = [
-    ["Pending orders", count("pending"), "Placed, processing or ready to ship", "/orders?group=pending"],
-    ["Dispatched", count("dispatched"), "With the courier", "/orders?group=dispatched"],
-    ["Completed", count("completed"), "Delivered", "/orders?group=completed"],
-    ["Delivered sales", inr(revenue), "Before GadgetBaba commission", "/orders?group=completed"],
-  ];
-  const productStats = [
-    ["Live products", products.filter((item) => item.status === "active").length, `${products.length} in total`],
-    ["In review", inReview, "Waiting for GadgetBaba approval"],
-    ["Rejected", rejected, rejected ? "Fix and send again" : "Nothing to fix"],
-    ["Low or out of stock", lowStock.length, `${LOW_STOCK} or fewer left`],
-  ];
+  const { user, vendor } = useAuth();
+  const { data, loading, error, reload } = useApi(() => api.dashboard(), "dashboard");
+  const account = data?.account || vendor || {};
 
   return (
     <>
-      <PageHead title="Dashboard" text={`${user.business} · ${user.city}`} />
-      {!active ? (
-        <section className="banner">
-          <div>
-            <strong>{user.kyc.status === "rejected" ? "KYC needs a correction" : user.kyc.status === "submitted" ? "KYC is in review" : "Finish KYC to start selling"}</strong>
-            <p>{user.kyc.note || "Products and orders unlock after GadgetBaba activates the account."}</p>
+      <PageHead title="Dashboard" text={vendor?.storeName} />
+      {user && !user.phoneVerified ? <VerifyPhone /> : null}
+      {account.kycStatus && !(account.kycStatus === "approved" && account.isStoreActive) ? <KycBanner account={account} /> : null}
+      <Status loading={loading && !data} error={error} onRetry={reload} />
+      {data ? (
+        <>
+          <div className="stats">
+            <StatLink label="Pending orders" value={data.orders.pending} hint="New, processing or ready to ship" to="/orders?group=pending" />
+            <StatLink label="Dispatched" value={data.orders.dispatched} hint="With the courier" to="/orders?group=dispatched" />
+            <StatLink label="Completed" value={data.orders.completed} hint="Delivered" to="/orders?group=completed" />
+            <StatLink label="Cancelled or returned" value={data.orders.cancelled + data.orders.returned} hint={`${data.orders.total} orders in total`} to="/orders?group=closed" />
           </div>
-          <Link className="btn" to="/kyc">Review KYC</Link>
-        </section>
+          <div className="stats">
+            <Stat label="Net earnings" value={inr(data.sales.netEarnings)} hint={`${inr(data.sales.grossSales)} sales − ${inr(data.sales.platformCommission)} commission`} />
+            <Stat label="This month" value={inr(data.sales.thisMonthGross)} hint="Delivered sales" />
+            <StatLink label="Products in review" value={data.products.pendingApproval} hint={data.products.rejected ? `${data.products.rejected} rejected, fix and resend` : "Waiting for GadgetBaba"} to="/products?view=pending" />
+            <StatLink label="Low or out of stock" value={data.products.lowStock + data.products.outOfStock} hint={`${data.products.active} live of ${data.products.total}`} to="/products?view=low" />
+          </div>
+          {account.assignedExecutive ? (
+            <p className="muted gap-bottom">Your GadgetBaba executive: <strong>{account.assignedExecutive.name}</strong> · {account.assignedExecutive.email}</p>
+          ) : null}
+          <section className="card table-card">
+            <div className="section-head">
+              <h2>Recent orders</h2>
+              <Link to="/orders">View all</Link>
+            </div>
+            {data.recentOrders.length === 0 ? <p className="muted">No orders yet.</p> : (
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Order</th><th>Date</th><th>Ship to</th><th>Total</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {data.recentOrders.map((order) => (
+                      <tr key={order._id}>
+                        <td><Link to={`/orders/${order._id}`}>{order.orderNumber}</Link></td>
+                        <td>{day(order.createdAt)}</td>
+                        <td>{order.shipTo?.fullName}<small>{order.shipTo?.city}</small></td>
+                        <td>{inr(order.subTotal)}</td>
+                        <td><Pill status={order.orderStatus} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
       ) : null}
-      <div className="stats">
-        {orderStats.map(([label, value, hint, to]) => (
-          <Link key={label} className="card stat stat--link" to={to}>
-            <span>{label}</span>
-            <strong>{value}</strong>
-            <small>{hint}</small>
-          </Link>
-        ))}
-      </div>
-      <div className="stats">
-        {productStats.map(([label, value, hint]) => (
-          <article key={label} className="card stat">
-            <span>{label}</span>
-            <strong>{value}</strong>
-            <small>{hint}</small>
-          </article>
-        ))}
-      </div>
-      {lowStock.length ? (
-        <section className="banner">
-          <div>
-            <strong>Restock soon</strong>
-            <p>{lowStock.map((item) => `${item.name} (${item.qty} left)`).join(", ")}</p>
-          </div>
-          <Link className="btn btn--ghost" to="/products">Open products</Link>
-        </section>
-      ) : null}
-      <section className="card table-card">
-        <div className="section-head">
-          <h2>Recent orders</h2>
-          <Link to="/orders">View all</Link>
-        </div>
-        {orders.length === 0 ? <p className="muted">No orders yet.</p> : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr>
-              </thead>
-              <tbody>
-                {orders.slice(0, 5).map((order) => (
-                  <tr key={order.id}>
-                    <td><Link to={`/orders/${order.id}`}>{order.id}</Link></td>
-                    <td>{order.customer}</td>
-                    <td>{inr(orderTotal(order))}</td>
-                    <td><Pill status={order.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </>
+  );
+}
+
+function Stat({ label, value, hint }) {
+  return (
+    <article className="card stat">
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <small>{hint}</small>
+    </article>
+  );
+}
+
+function StatLink({ label, value, hint, to }) {
+  return (
+    <Link className="card stat stat--link" to={to}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <small>{hint}</small>
+    </Link>
+  );
+}
+
+function KycBanner({ account }) {
+  const title = {
+    not_submitted: "Finish KYC to start selling",
+    pending: "KYC is in review",
+    rejected: "KYC was rejected",
+    correction_required: "KYC needs a correction",
+    approved: "Your store is paused",
+  }[account.kycStatus];
+  return (
+    <section className="banner">
+      <div>
+        <strong>{title}</strong>
+        <p>{account.kycRemarks || "Products and orders unlock after GadgetBaba approves your KYC and activates the store."}</p>
+      </div>
+      <Link className="btn" to="/kyc">Open KYC</Link>
+    </section>
+  );
+}
+
+// POST /auth/otp/send and /auth/otp/verify with purpose verify_phone.
+export function VerifyPhone() {
+  const { user, refresh, notify } = useAuth();
+  const [sent, setSent] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function go(work) {
+    setBusy(true);
+    setError("");
+    try {
+      await work();
+    } catch (problem) {
+      setError(problem.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="banner banner--stack">
+      <div>
+        <strong>Verify your mobile number</strong>
+        <p>We send order and KYC alerts to {user.phone}. Confirm it with a 6-digit code.</p>
+      </div>
+      <form
+        className="inline-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!sent) go(async () => { await api.sendOtp({ phone: user.phone, purpose: "verify_phone" }); setSent(true); });
+          else go(async () => { await api.verifyOtp({ phone: user.phone, otp, purpose: "verify_phone" }); notify("Mobile number verified."); await refresh(); });
+        }}
+      >
+        {sent ? <input value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" inputMode="numeric" autoComplete="one-time-code" aria-label="Code" /> : null}
+        <button className="btn" type="submit" disabled={busy || (sent && otp.length !== 6)}>{sent ? "Verify" : "Send code"}</button>
+      </form>
+      {error ? <p className="error">{error}</p> : null}
+    </section>
   );
 }

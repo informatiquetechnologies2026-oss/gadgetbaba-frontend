@@ -2,44 +2,73 @@ export function inr(value) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value) || 0);
 }
 
-export function orderTotal(order) {
-  return order.items.reduce((sum, item) => sum + item.price * item.qty, 0);
+export function day(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export const statusLabel = {
-  placed: "Placed",
+export function dayTime(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+const LABELS = {
+  received: "New",
   processing: "Processing",
-  ready: "Ready for dispatch",
+  ready_for_dispatch: "Ready for dispatch",
+  partner_assigned: "Courier assigned",
   dispatched: "Dispatched",
   in_transit: "In transit",
-  out_for_delivery: "Out for delivery",
   delivered: "Delivered",
-  active: "Active",
-  hidden: "Hidden",
+  cancelled: "Cancelled",
+  return_requested: "Return requested",
+  returned: "Returned",
+  draft: "Not live",
+  active: "Live",
+  inactive: "Hidden",
+  pending: "In review",
   approved: "Approved",
-  submitted: "In review",
   rejected: "Rejected",
   not_submitted: "Not submitted",
-  pending: "Pending",
+  correction_required: "Correction needed",
+  pan_card: "PAN card",
+  gst_certificate: "GST certificate",
+  cancelled_cheque: "Cancelled cheque",
+  system: "GadgetBaba",
+  vendor: "You",
+  logistics: "Courier",
+  customer: "Customer",
+  admin: "GadgetBaba",
 };
 
-export function statusTone(status) {
-  if (["active", "approved", "delivered"].includes(status)) return "good";
-  if (["rejected"].includes(status)) return "bad";
-  if (["dispatched", "ready", "in_transit", "out_for_delivery"].includes(status)) return "info";
-  if (["hidden", "not_submitted"].includes(status)) return "mute";
+export function label(value) {
+  if (!value) return "—";
+  return LABELS[value] || String(value).replace(/_/g, " ").replace(/^\w/, (letter) => letter.toUpperCase());
+}
+
+export function tone(value) {
+  if (["active", "approved", "delivered"].includes(value)) return "good";
+  if (["rejected", "cancelled", "returned"].includes(value)) return "bad";
+  if (["partner_assigned", "dispatched", "in_transit", "ready_for_dispatch", "return_requested"].includes(value)) return "info";
+  if (["draft", "inactive", "not_submitted"].includes(value)) return "mute";
   return "wait";
 }
 
-export function accountTone(user) {
-  if (user.status === "active") return ["good", "Active"];
-  if (user.kyc.status === "rejected") return ["bad", "KYC rejected"];
-  if (user.kyc.status === "submitted") return ["wait", "KYC in review"];
-  return ["wait", "KYC pending"];
+// A populated reference ({ _id, name }) or a bare id.
+export const refId = (value) => (value && typeof value === "object" ? value._id : value || "");
+export const refName = (value) => (value && typeof value === "object" ? value.name || value.storeName || "" : "");
+
+// Order groups used by the dashboard and order tabs (vendor API doc).
+export const ORDER_GROUPS = {
+  pending: ["received", "processing", "ready_for_dispatch"],
+  dispatched: ["partner_assigned", "dispatched", "in_transit"],
+  completed: ["delivered"],
+  closed: ["cancelled", "return_requested", "returned"],
+};
+
+export function errorText(error) {
+  if (!error) return "";
+  return error.message || "Something went wrong.";
 }
-
-// Product approval by GadgetBaba (approvalStatus in the vendor API doc).
-export const approvalLabel = { approved: "Approved", pending: "In review", rejected: "Rejected" };
-export const approvalTone = { approved: "good", pending: "wait", rejected: "bad" };
-
-export const LOW_STOCK = 5;

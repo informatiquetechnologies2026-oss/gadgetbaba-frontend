@@ -6,8 +6,7 @@ import { useApi, useFilters } from "../hooks/useApi";
 import { day, inr, label, refName } from "../utils";
 import { Field, Guard, PageHead, Pager, Pill, Select, Status } from "../components/ui";
 
-// Return requests from customers. GET/PATCH /admin/returns are proposed in the
-// customer API doc and are not in admin API v1.1.0 yet; demo mode answers them.
+// Return requests from customers. GET/PATCH /admin/returns (admin API v1.2.0).
 const RETURN_STATUSES = ["requested", "approved", "rejected", "picked_up", "received", "refunded"];
 const NEXT = {
   requested: [["approved", "Approve return"], ["rejected", "Reject"]],
@@ -31,7 +30,7 @@ function ReturnQueue() {
 
   return (
     <>
-      <PageHead title="Returns" text="Approve or reject a return, then follow the pickup to the refund. A refund restores stock and cancels the affiliate commission on that item." />
+      <PageHead title="Returns" text="Approve or reject a return, then follow the pickup to the refund. Marking it received puts the stock back. The refund cancels the affiliate commission on that item." />
       <div className="toolbar">
         <Select value={filters.status} onChange={(value) => set("status", value)} options={RETURN_STATUSES} all="All returns" ariaLabel="Return status" />
       </div>

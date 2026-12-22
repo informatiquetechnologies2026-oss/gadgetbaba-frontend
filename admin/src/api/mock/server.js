@@ -505,7 +505,7 @@ route("POST", "/admin/users", { perm: "users.create", write: true }, ({ db, body
     [!str(body.name, 2, 120), "name", "name must be 2-120 characters"],
     [!(typeof body.email === "string" && EMAIL_RE.test(body.email.trim())), "email", "email must be a valid email"],
     [!PHONE_RE.test(String(body.phone ?? "")), "phone", "phone must look like +919876543210"],
-    [!strongPassword(body.password), "password", PASSWORD_MESSAGE],
+    [!(isVendor && !given(body.password)) && !strongPassword(body.password), "password", PASSWORD_MESSAGE],
     [!["customer", "vendor"].includes(body.roleType), "roleType", "roleType must be customer or vendor"],
     [isVendor && !str(body.storeName, 3, 150), "storeName", "storeName must be 3-150 characters for a vendor"],
     [given(body.businessName) && body.businessName !== "" && !str(body.businessName, 3, 200), "businessName", "businessName must be 3-200 characters"],
@@ -533,7 +533,8 @@ route("POST", "/admin/users", { perm: "users.create", write: true }, ({ db, body
     };
     db.vendorProfiles.push(vendorProfile);
   }
-  return ok(isVendor ? "Vendor login created" : "Customer login created", { user: userRef(db, user._id), ...(vendorProfile ? { vendorProfile: populateVendor(db, vendorProfile) } : {}) }, { statusCode: 201 });
+  const welcome = isVendor && !given(body.password) ? ". We emailed them a link to set a password" : "";
+  return ok(`${isVendor ? "Vendor login created" : "Customer login created"}${welcome}`, { user: userRef(db, user._id), ...(vendorProfile ? { vendorProfile: populateVendor(db, vendorProfile) } : {}) }, { statusCode: 201 });
 });
 
 route("PATCH", "/admin/users/:userId/status", { perm: "users.update", write: true }, ({ db, params, body, actor }) => {
@@ -1019,6 +1020,45 @@ route("POST", "/affiliates/admin/payouts", { perm: "affiliates.update", write: t
 
 // 7. Returns. Proposed in the customer API doc; not in v1.1.0 yet.
 
+// ---- category requests from vendors (v1.2.0) ---------------------------------
+
+function populateCategoryRequest(db, row) {
+  return { ...row, vendorId: vendorRef(db, row.vendorId), parentId: categoryRef(db, row.parentId), categoryId: row.categoryId ? categoryRef(db, row.categoryId) : null };
+}
+
+route("GET", "/admin/category-requests", { perm: "categories.read" }, ({ db, query }) => {
+  check([[query.status && !["pending", "approved", "rejected"].includes(query.status), "status", "status must be pending, approved or rejected"]]);
+  const rows = (db.categoryRequests || []).filter((row) => !query.status || row.status === query.status).sort(newestFirst).map((row) => populateCategoryRequest(db, row));
+  const { data, meta } = paginate(rows, query);
+  return ok("Category requests retrieved", data, { meta });
+});
+
+route("PATCH", "/admin/category-requests/:requestId", { perm: "categories.create", write: true }, ({ db, params, body, actor }) => {
+  requireId(params.requestId, "requestId");
+  check([
+    [!["approved", "rejected"].includes(body.action), "action", "action must be approved or rejected"],
+    [!str(body.remarks, 2), "remarks", "remarks must be at least 2 characters"],
+    [given(body.commissionPercent) && !(num(body.commissionPercent, 0) && body.commissionPercent <= 100), "commissionPercent", "commissionPercent must be 0-100"],
+  ]);
+  const row = byId(db.categoryRequests || [], params.requestId);
+  if (!row) throw new Fail(404, "Category request not found");
+  if (row.status !== "pending") throw new Fail(409, `This request is already ${row.status}`);
+  if (body.action === "approved") {
+    const parent = row.parentId ? byId(db.categories, row.parentId) : null;
+    const category = {
+      _id: oid(), name: row.name, slug: slugFor(db, row.name), parentId: row.parentId || null, image: "", isActive: true,
+      commissionPercent: given(body.commissionPercent) ? body.commissionPercent : parent?.commissionPercent ?? 10, createdAt: now(),
+    };
+    db.categories.push(category);
+    row.categoryId = category._id;
+  }
+  row.status = body.action;
+  row.remarks = String(body.remarks).trim();
+  row.reviewedBy = actor._id;
+  row.reviewedAt = now();
+  return ok(body.action === "approved" ? "Request approved and category created" : "Request rejected", populateCategoryRequest(db, row));
+});
+
 const RETURN_STATUSES = ["requested", "approved", "rejected", "picked_up", "received", "refunded"];
 const RETURN_NEXT = { requested: ["approved", "rejected"], approved: ["picked_up"], picked_up: ["received"], received: ["refunded"] };
 
@@ -1046,22 +1086,26 @@ route("PATCH", "/admin/returns/:returnId", { perm: "orders.update", write: true 
   if (!(RETURN_NEXT[row.status] || []).includes(body.action)) throw new Fail(400, `A ${row.status} return cannot move to ${body.action}`);
   const { order, item } = findSubOrder(db, row.subOrderId) || {};
   const itemTotal = row.items.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
-  if (body.action === "refunded") {
-    const amount = given(body.refundAmount) ? body.refundAmount : itemTotal;
-    if (amount > itemTotal) throw new Fail(400, "refundAmount cannot be more than the item total");
-    row.refundAmount = amount;
+  // v1.2.0: "received" marks the sub-order returned and puts the stock back;
+  // "refunded" records the money and cancels affiliate commissions.
+  if (body.action === "received") {
     for (const line of row.items) {
       const product = byId(db.products, line.productId);
       if (product) product.stock += line.quantity;
     }
+    if (item) {
+      item.orderStatus = "returned";
+      item.statusHistory.push({ status: "returned", note: "Item received back", updatedBy: actor._id, timestamp: now() });
+    }
+  }
+  if (body.action === "refunded") {
+    const amount = given(body.refundAmount) ? body.refundAmount : itemTotal;
+    if (amount > itemTotal) throw new Fail(400, "refundAmount cannot be more than the item total");
+    row.refundAmount = amount;
     for (const commission of db.affiliateCommissions.filter((entry) => entry.subOrderId === row.subOrderId && ["pending", "approved"].includes(entry.status))) {
       commission.status = "cancelled";
       const profile = byId(db.affiliateProfiles, commission.affiliateId);
       if (profile) profile.pendingEarnings = Math.max(0, profile.pendingEarnings - commission.amount);
-    }
-    if (item) {
-      item.orderStatus = "returned";
-      item.statusHistory.push({ status: "returned", note: `Refund ${amount}`, updatedBy: actor._id, timestamp: now() });
     }
     if (order && order.subOrders.every((sub) => ["returned", "cancelled"].includes(sub.orderStatus))) order.paymentStatus = "refunded";
   }
