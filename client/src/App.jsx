@@ -15,6 +15,8 @@ import { OrderDetailPage, OrderSuccessPage } from "./components/orders/OrderDeta
 import TrackPage from "./components/orders/TrackPage";
 import AccountPage from "./components/account/AccountPage";
 import HelpPage from "./components/help/HelpPage";
+import VerifyEmailPage from "./components/auth/VerifyEmailPage";
+import { PaymentReturnPage } from "./components/checkout/Payment";
 import { captureReferral } from "./utils/affiliate";
 
 function ProductRoute() {
@@ -25,7 +27,7 @@ function ProductRoute() {
 export default function App() {
   const { pathname, hash, search } = useLocation();
 
-  // Any page opened with ?ref=CODE credits that affiliate (customer API doc, decision 4).
+  // Any page opened with ?ref=CODE records a click (POST /affiliate/clicks) and credits that affiliate.
   useEffect(() => {
     captureReferral(search, pathname);
   }, [search, pathname]);
@@ -54,6 +56,8 @@ export default function App() {
         <Route path="/orders/:orderId" element={<OrderDetailPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/track" element={<TrackPage />} />
+        <Route path="/payment/return" element={<PaymentReturnPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/account/:section" element={<AccountPage />} />
         <Route path="/help" element={<HelpPage />} />

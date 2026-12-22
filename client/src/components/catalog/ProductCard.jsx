@@ -1,17 +1,18 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useStore } from "../../context/StoreContext";
 import { formatInr } from "../../utils/currency";
-import { stockLabel } from "../../data/catalog";
+import { compact, discountOf, stockText } from "../../utils/shop";
 import Icon from "../ui/Icons";
 import Shot from "../ui/Shot";
 import Stars from "../ui/Stars";
 
+// One product from GET /products, /home or /wishlist.
 export default function ProductCard({ product }) {
-  const navigate = useNavigate();
-  const { wishlist, toggleWishlist, addToCart } = useStore();
-  const wished = wishlist.includes(product.id);
-  const stock = stockLabel(product.stock);
+  const { wishlist, toggleWishlist, addToCart, config } = useStore();
+  const wished = wishlist.includes(product._id);
+  const stock = stockText(product, config.maxOrderQtyPerItem);
   const out = stock.tone === "out";
+  const off = discountOf(product);
 
   return (
     <article className="also-card">
@@ -19,42 +20,32 @@ export default function ProductCard({ product }) {
         className={`wish ${wished ? "is-on" : ""}`}
         type="button"
         aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
-        onClick={() => toggleWishlist(product.id)}
+        aria-pressed={wished}
+        onClick={() => toggleWishlist(product)}
       >
         <Icon name="heart" />
       </button>
-      <button className="also-card__open" type="button" onClick={() => navigate(`/product/${product.id}`)}>
+      <Link className="also-card__open" to={`/product/${product._id}`}>
         <div className="also-card__photo">
-          <Shot src={product.image} alt={product.name} />
+          <Shot src={product.image} alt={product.title} />
         </div>
-        <h3>{product.name}</h3>
-      </button>
-      <p className="rating">
-        <Stars value={product.rating} />
-        <span>{product.rating}</span>
-      </p>
+        <h3>{product.title}</h3>
+      </Link>
+      {product.ratingCount ? (
+        <p className="rating">
+          <Stars value={product.rating} />
+          <span>
+            {product.rating} ({compact(product.ratingCount)})
+          </span>
+        </p>
+      ) : null}
       <p className="price">
-        <strong>{formatInr(product.price)}</strong>
-        <s>{formatInr(product.mrp)}</s>
+        <strong>{formatInr(product.sellingPrice)}</strong>
+        {off ? <s>{formatInr(product.mrp)}</s> : null}
       </p>
-      <span className="also-card__off">{product.off}% OFF</span>
+      {off ? <span className="also-card__off">{off}% OFF</span> : null}
       {stock.tone !== "ok" ? <p className={`stock-note stock-note--${stock.tone}`}>{stock.text}</p> : null}
-      <button
-        className="btn btn--block"
-        type="button"
-        disabled={out}
-        onClick={() =>
-          addToCart({
-            id: product.id,
-            name: product.name,
-            detail: product.brand,
-            price: product.price,
-            mrp: product.mrp,
-            off: product.off,
-            image: product.image,
-          })
-        }
-      >
+      <button className="btn btn--block" type="button" disabled={out} onClick={() => addToCart(product)}>
         {out ? "Out of stock" : "Add to Cart"}
       </button>
     </article>

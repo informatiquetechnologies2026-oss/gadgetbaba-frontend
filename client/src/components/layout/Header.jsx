@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { categories, navLinks } from "../../data/home";
-import { subCategories } from "../../data/catalog";
+import { navLinks } from "../../data/home";
 import { useStore } from "../../context/StoreContext";
 import Logo from "../ui/Logo";
 import Icon from "../ui/Icons";
 
 export default function Header() {
   const navigate = useNavigate();
-  const { query, setQuery, count, wishlist, openAuth, user } = useStore();
+  const { query, setQuery, count, wishlist, openAuth, user, categories } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [catsOpen, setCatsOpen] = useState(false);
 
@@ -105,28 +104,28 @@ export default function Header() {
             {catsOpen ? (
               <ul className="cats__menu">
                 {categories.map((category) => (
-                  <li key={category.id}>
+                  <li key={category._id}>
                     <a
-                      href={`/c/${category.id}`}
+                      href={`/c/${category.slug}`}
                       onClick={(event) => {
                         event.preventDefault();
-                        goNav(`/c/${category.id}`);
+                        goNav(`/c/${category.slug}`);
                       }}
                     >
-                      {category.label}
+                      {category.name}
                     </a>
-                    {(subCategories[category.id] || []).length > 1 ? (
+                    {(category.children || []).length > 1 ? (
                       <span className="cats__subs">
-                        {subCategories[category.id].map(([id, text]) => (
+                        {category.children.map((child) => (
                           <a
-                            key={id}
-                            href={`/c/${category.id}?sub=${id}`}
+                            key={child._id}
+                            href={`/c/${category.slug}?sub=${child.slug}`}
                             onClick={(event) => {
                               event.preventDefault();
-                              goNav(`/c/${category.id}?sub=${id}`);
+                              goNav(`/c/${category.slug}?sub=${child.slug}`);
                             }}
                           >
-                            {text}
+                            {child.name}
                           </a>
                         ))}
                       </span>

@@ -1,50 +1,86 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../../api/shop";
 import { useStore } from "../../context/StoreContext";
-import { cartTotals } from "../../utils/pricing";
-import { quoteCoupon } from "../../data/catalog";
+import { useApi } from "../../hooks/useApi";
+import { referralToken } from "../../utils/affiliate";
 import { formatInr } from "../../utils/currency";
-import AddressForm from "../account/AddressForm";
+import AddressForm, { addressText } from "../account/AddressForm";
+import { CouponBox, OrderSummary } from "../cart/CartPage";
 import Shot from "../ui/Shot";
+import { usePayment } from "./Payment";
 
-const payments = [
-  { id: "Razorpay", text: "Cards, UPI, netbanking" },
-  { id: "PhonePe", text: "UPI and PhonePe wallet" },
-];
+const GATEWAYS = {
+  razorpay: ["Razorpay", "Cards, UPI, netbanking and wallets"],
+  phonepe: ["PhonePe", "UPI and PhonePe wallet"],
+};
 
+const newKey = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
+// POST /checkout holds the stock for 15 minutes and starts the payment.
 export default function CheckoutPage() {
-  const navigate = useNavigate();
-  const { cart, count, user, openAuth, addresses, addAddress, couponCode, applyCoupon, clearCoupon, placeOrder } = useStore();
-  const [addressId, setAddressId] = useState(addresses[0]?.id || "");
-  const [adding, setAdding] = useState(addresses.length === 0);
-  const [payment, setPayment] = useState("Razorpay");
-  const [draft, setDraft] = useState(couponCode);
-  const [note, setNote] = useState("");
-  const totals = cartTotals(cart, couponCode);
-  const address = addresses.find((item) => item.id === addressId) || addresses[0];
+  const { cart, count, user, signedIn, openAuth, config, setCart, notify, run } = useStore();
+  const addresses = useApi(() => api.addresses(), "addresses", { enabled: signedIn });
+  const [addressId, setAddressId] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [gateway, setGateway] = useState(config.enabledGateways[0] || "razorpay");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const key = useRef(newKey());
+  const { pay, dialog } = usePayment();
+  const list = addresses.data || [];
+  const address = list.find((item) => item._id === addressId) || list[0];
 
-  const apply = (event) => {
-    event.preventDefault();
-    const quote = quoteCoupon(draft, totals.subtotal);
-    if (!quote.ok) {
-      setNote(quote.message);
-      return;
-    }
-    applyCoupon(draft, totals.subtotal);
-    setNote(quote.message);
+  useEffect(() => {
+    if (addresses.data && !addresses.data.length) setAdding(true);
+  }, [addresses.data]);
+
+  if (!signedIn) {
+    return (
+      <main className="shop-page">
+        <div className="container narrow">
+          <h1 className="page-title">Checkout</h1>
+          <p className="shop-empty">Log in to choose an address and pay. Your cart stays as it is.</p>
+          <button className="btn" type="button" onClick={() => openAuth("login", "/checkout")}>
+            Login / Sign Up
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const saveAddress = async (body) => {
+    const result = await run(api.addAddress(body));
+    if (!result) return false;
+    setAddressId(result.data._id);
+    setAdding(false);
+    addresses.reload();
+    return true;
   };
 
-  const place = () => {
-    if (!user) {
-      openAuth("login", "/checkout");
-      return;
-    }
+  const place = async () => {
     if (!address) {
       setAdding(true);
       return;
     }
-    const order = placeOrder({ address, payment });
-    if (order) navigate(`/orders/${order.id}/success`);
+    setBusy(true);
+    setProblem("");
+    try {
+      const body = { addressId: address._id, paymentGateway: gateway, redirectUrl: `${window.location.origin}/payment/return` };
+      const referral = referralToken();
+      if (referral) body.referral = referral;
+      const { data } = await api.checkout(body, key.current);
+      key.current = newKey();
+      await pay(data);
+    } catch (error) {
+      // 409 PRICE_CHANGED / OUT_OF_STOCK come back with the updated cart.
+      if (error.data?.items) setCart(error.data);
+      key.current = newKey();
+      setProblem(error.message);
+      notify(error.message, "bad");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -56,7 +92,7 @@ export default function CheckoutPage() {
           Checkout
         </p>
         <h1 className="page-title">Checkout</h1>
-        {!cart.length ? (
+        {!cart.items.length ? (
           <p className="shop-empty">
             Your cart is empty. <Link to="/c/deals">Browse deals</Link>
           </p>
@@ -65,33 +101,24 @@ export default function CheckoutPage() {
             <div className="cart-list">
               <section className="panel">
                 <h2>Delivery address</h2>
-                {addresses.map((item) => (
-                  <label className={`choice ${address?.id === item.id ? "is-on" : ""}`} key={item.id}>
-                    <input
-                      type="radio"
-                      name="address"
-                      checked={address?.id === item.id}
-                      onChange={() => setAddressId(item.id)}
-                    />
+                {addresses.loading && !addresses.data ? <p className="hint">Loading your addresses…</p> : null}
+                {addresses.error ? <p className="auth__error">{addresses.error}</p> : null}
+                {list.map((item) => (
+                  <label className={`choice ${address?._id === item._id ? "is-on" : ""}`} key={item._id}>
+                    <input type="radio" name="address" checked={address?._id === item._id} onChange={() => setAddressId(item._id)} />
                     <span>
                       <strong>
-                        {item.name} · {item.label}
+                        {item.fullName} · {item.label}
+                        {item.isDefault ? " · default" : ""}
                       </strong>
                       <small>
-                        {item.line}, {item.city}, {item.state} {item.pin} · {item.phone}
+                        {addressText(item)} · {item.phone}
                       </small>
                     </span>
                   </label>
                 ))}
                 {adding ? (
-                  <AddressForm
-                    onSave={(next) => {
-                      const saved = addAddress(next);
-                      setAddressId(saved.id);
-                      setAdding(false);
-                    }}
-                    onCancel={addresses.length ? () => setAdding(false) : null}
-                  />
+                  <AddressForm onSave={saveAddress} onCancel={list.length ? () => setAdding(false) : null} defaultName={user.name} defaultPhone={user.phone} />
                 ) : (
                   <button className="text-link" type="button" onClick={() => setAdding(true)}>
                     Add a new address
@@ -101,87 +128,49 @@ export default function CheckoutPage() {
 
               <section className="panel">
                 <h2>Payment</h2>
-                <p className="hint">Demo checkout. No money is charged.</p>
-                {payments.map((item) => (
-                  <label className={`choice ${payment === item.id ? "is-on" : ""}`} key={item.id}>
-                    <input type="radio" name="payment" checked={payment === item.id} onChange={() => setPayment(item.id)} />
+                {config.enabledGateways.map((id) => (
+                  <label className={`choice ${gateway === id ? "is-on" : ""}`} key={id}>
+                    <input type="radio" name="payment" checked={gateway === id} onChange={() => setGateway(id)} />
                     <span>
-                      <strong>{item.id}</strong>
-                      <small>{item.text}</small>
+                      <strong>{GATEWAYS[id]?.[0] || id}</strong>
+                      <small>{GATEWAYS[id]?.[1]}</small>
                     </span>
                   </label>
                 ))}
+                <p className="hint">Your items are held for 15 minutes while you pay.</p>
               </section>
 
               <section className="panel">
                 <h2>Items ({count})</h2>
-                {cart.map((item) => (
-                  <div className="mini-line" key={item.id}>
+                {cart.items.map((item) => (
+                  <div className="mini-line" key={item.productId}>
                     <Shot src={item.image} alt="" />
                     <span>
-                      {item.name}
+                      {item.title}
                       <small>
-                        Qty {item.qty}
-                        {item.detail ? ` · ${item.detail}` : ""}
+                        Qty {item.quantity}
+                        {item.seller?.storeName ? ` · Sold by ${item.seller.storeName}` : ""}
                       </small>
+                      {item.issue ? <small className="is-bad">{item.issue === "price_changed" ? `Price changed to ${formatInr(item.sellingPrice)}` : "Not enough stock. Update your cart."}</small> : null}
                     </span>
-                    <strong>{formatInr(item.price * item.qty)}</strong>
+                    <strong>{formatInr(item.lineTotal)}</strong>
                   </div>
                 ))}
               </section>
             </div>
 
-            <aside className="summary">
-              <h2>Order Summary</h2>
-              <dl>
-                <div>
-                  <dt>MRP</dt>
-                  <dd>{formatInr(totals.mrp)}</dd>
-                </div>
-                <div>
-                  <dt>Discount</dt>
-                  <dd className="is-green">-{formatInr(totals.savings)}</dd>
-                </div>
-                {totals.discount ? (
-                  <div>
-                    <dt>Coupon {couponCode}</dt>
-                    <dd className="is-green">-{formatInr(totals.discount)}</dd>
-                  </div>
-                ) : null}
-                <div>
-                  <dt>Delivery</dt>
-                  <dd className="is-green">FREE</dd>
-                </div>
-              </dl>
-              <div className="summary__total">
-                <strong>Total</strong>
-                <strong>{formatInr(totals.total)}</strong>
-              </div>
-              <form className="coupon" onSubmit={apply}>
-                <div className="coupon__row">
-                  <input
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    placeholder="Coupon code"
-                    aria-label="Coupon code"
-                  />
-                  <button type="submit">Apply</button>
-                </div>
-                {note ? <small className={note.includes("applied") ? "" : "is-bad"}>{note}</small> : null}
-                {couponCode ? (
-                  <button className="text-link" type="button" onClick={clearCoupon}>
-                    Remove coupon
-                  </button>
-                ) : null}
-              </form>
-              <button className="btn btn--block" type="button" onClick={place}>
-                {user ? `Pay with ${payment}` : "Login to place order"}
+            <OrderSummary cart={cart} count={count}>
+              <CouponBox />
+              {problem ? <p className="auth__error">{problem}</p> : null}
+              <button className="btn btn--block" type="button" onClick={place} disabled={busy || !address}>
+                {busy ? "Starting payment…" : `Pay ${formatInr(cart.totals.grandTotal)} with ${GATEWAYS[gateway]?.[0] || gateway}`}
               </button>
-              {!user ? <p className="hint">Login with password or OTP, then we bring you back here.</p> : null}
-            </aside>
+              {!address ? <p className="hint">Add a delivery address first.</p> : null}
+            </OrderSummary>
           </div>
         )}
       </div>
+      {dialog}
     </main>
   );
 }

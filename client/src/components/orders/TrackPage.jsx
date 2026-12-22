@@ -1,23 +1,33 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore } from "../../context/StoreContext";
-import { statusLabel } from "../../data/account";
+import { api } from "../../api/shop";
+import { day, localPhone, statusLabel, statusTone } from "../../utils/shop";
 import OrderTimeline from "./OrderTimeline";
 
+// GET /orders/track: order number plus the mobile number on the order, no login needed.
 export default function TrackPage() {
-  const { orders } = useStore();
-  const [value, setValue] = useState("");
-  const [match, setMatch] = useState(null);
-  const [miss, setMiss] = useState(false);
+  const [form, setForm] = useState({ orderNumber: "", phone: "" });
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    const needle = value.trim().toLowerCase();
-    const found = orders.find(
-      (order) => order.id.toLowerCase() === needle || order.address.phone === needle.replace(/\s/g, "")
-    );
-    setMatch(found || null);
-    setMiss(!found);
+    if (!form.orderNumber.trim() || localPhone(form.phone).length !== 10) {
+      setError("Enter the order number and the 10-digit mobile number used for the order.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.track(form.orderNumber.trim(), localPhone(form.phone));
+      setResult(data);
+    } catch (problem) {
+      setResult(null);
+      setError(problem.message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -31,37 +41,49 @@ export default function TrackPage() {
         <h1 className="page-title">Track Order</h1>
         <form className="panel track-form" onSubmit={submit}>
           <label>
-            Order ID or mobile number
-            <input
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder="GB10421 or 9876543210"
-              aria-label="Order ID or mobile number"
-            />
+            Order number
+            <input value={form.orderNumber} onChange={(event) => setForm((current) => ({ ...current, orderNumber: event.target.value }))} placeholder="GB-2026-10421" />
           </label>
-          <button className="btn" type="submit">
-            Track
+          <label>
+            Mobile number on the order
+            <input value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value.replace(/\D/g, "").slice(0, 10) }))} placeholder="9876543210" inputMode="numeric" />
+          </label>
+          <button className="btn" type="submit" disabled={busy}>
+            {busy ? "Checking…" : "Track"}
           </button>
         </form>
-        {miss ? <p className="shop-empty">No order matches that ID or mobile number.</p> : null}
-        {match ? (
+        {error ? <p className="shop-empty">{error}</p> : null}
+        {result ? (
           <section className="panel">
             <div className="order-card__top">
               <div>
-                <strong>{match.id}</strong>
-                <p>Placed on {match.placedOn}</p>
+                <strong>{result.orderNumber}</strong>
+                <p>Placed on {day(result.createdAt)}</p>
               </div>
-              <span className="pill">{statusLabel(match.status)}</span>
+              <span className={`pill ${statusTone(result.status)}`}>{statusLabel(result.status)}</span>
             </div>
-            <OrderTimeline status={match.status} />
-            {match.partner ? (
-              <p className="status-note">
-                {match.partner} · AWB {match.awb}
-              </p>
-            ) : null}
-            <Link className="text-link" to={`/orders/${match.id}`}>
-              Open full order
-            </Link>
+            {result.subOrders.map((sub, index) => (
+              <div className="shipment" key={index}>
+                {result.subOrders.length > 1 ? (
+                  <p className="hint">
+                    Shipment {index + 1} · {sub.seller?.storeName} · {sub.itemCount} item{sub.itemCount === 1 ? "" : "s"}
+                  </p>
+                ) : null}
+                <OrderTimeline status={sub.orderStatus} history={sub.statusHistory} />
+                {sub.trackingNumber ? (
+                  <p className="status-note">
+                    {sub.deliveryPartner} · AWB {sub.trackingNumber}
+                    {sub.trackingUrl ? (
+                      <>
+                        {" · "}
+                        <a href={sub.trackingUrl} target="_blank" rel="noreferrer">Track with courier</a>
+                      </>
+                    ) : null}
+                  </p>
+                ) : null}
+              </div>
+            ))}
+            <p className="hint">Log in to see the items and address, cancel or return.</p>
           </section>
         ) : null}
       </div>
