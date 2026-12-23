@@ -33,7 +33,8 @@ export default function DealOfTheDay() {
   const parts = useCountdown();
   const { wishlist, toggleWishlist, addToCart } = useStore();
   const { data, loading, error } = useApi(() => api.home(), "home");
-  const deals = (data?.deals || []).slice(0, 5);
+  // The live API names these featuredDeals and newestArrivals; the spec and the demo use deals and newArrivals.
+  const deals = (data?.deals || data?.featuredDeals || []).slice(0, 5);
 
   return (
     <>
@@ -99,7 +100,7 @@ export default function DealOfTheDay() {
         </div>
       </section>
       <ProductRow title="Best Sellers" items={data?.bestSellers} />
-      <ProductRow title="New Arrivals" items={data?.newArrivals} />
+      <ProductRow title="New Arrivals" items={data?.newArrivals || data?.newestArrivals} />
     </>
   );
 }
