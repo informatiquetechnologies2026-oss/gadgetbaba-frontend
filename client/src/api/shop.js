@@ -1,5 +1,5 @@
 import { request } from "./client";
-import { newestAddress, normalizeCart, normalizeOrder, normalizePaymentStart, normalizeTrack, normalizeUser, normalizeWishlist } from "./normalize";
+import { newestAddress, normalizeCart, normalizeHome, normalizeOrder, normalizeProduct, normalizeProducts, normalizePaymentStart, normalizeTrack, normalizeUser, normalizeWishlist } from "./normalize";
 
 // Runs fix(data) on a reply, keeping message and meta.
 const shape = (promise, fix) => promise.then((reply) => ({ ...reply, data: fix(reply.data) }));
@@ -41,10 +41,10 @@ export const api = {
 
   // 3. Catalog
   config: () => request("GET", "/config/public"),
-  home: () => request("GET", "/home"),
+  home: () => shape(request("GET", "/home"), normalizeHome),
   categories: () => request("GET", "/categories"),
-  products: (query) => request("GET", "/products", { query }),
-  product: (productId) => request("GET", `/products/${productId}`),
+  products: (query) => shape(request("GET", "/products", { query }), normalizeProducts),
+  product: (productId) => shape(request("GET", `/products/${productId}`), normalizeProduct),
   // Live: data { reviews, summary: { average, total, breakdown } }; spec: data is the list, the breakdown in meta.
   reviews: (productId, query) =>
     request("GET", `/products/${productId}/reviews`, { query }).then((reply) =>
@@ -62,7 +62,7 @@ export const api = {
   mergeCart: (items) => cartReply(request("POST", "/cart/merge", { body: { items } })),
   applyCoupon: (code) => cartReply(request("POST", "/cart/coupon", { body: { code } })),
   removeCoupon: () => cartReply(request("DELETE", "/cart/coupon")),
-  wishlist: () => shape(request("GET", "/wishlist"), normalizeWishlist),
+  wishlist: () => shape(request("GET", "/wishlist"), (data) => normalizeProducts(normalizeWishlist(data))),
   addToWishlist: (productId) => request("POST", "/wishlist", { body: { productId } }),
   removeFromWishlist: (productId) => request("DELETE", `/wishlist/${productId}`),
 

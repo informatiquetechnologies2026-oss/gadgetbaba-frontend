@@ -8,7 +8,8 @@ export function inr(value) {
 export function day(value) {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  // Non-breaking spaces keep "23 Dec 2026" on one line in narrow table columns.
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }).replace(/ /g, "\u00a0");
 }
 
 export function dayTime(value) {

@@ -20,7 +20,7 @@ export const photos = {
   cables: shot("photo-1583863788434-e58a36330cf0", 800),
   smartHome: shot("photo-1558002038-1055907df827", 800),
   lifestyle: shot("photo-1594035910387-fea47794261f", 800),
-  seller: shot("photo-1566576912321-d58ddd7a6088", 1000),
+  seller: shot("photo-1566576721346-d4a3b4eaeb55", 1000),
   pixel: shot("photo-1511707171634-5f897ff02aa9", 700),
   airdopes: shot("photo-1590658268037-6bf12165a8df", 700),
 };

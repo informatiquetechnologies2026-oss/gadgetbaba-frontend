@@ -83,9 +83,13 @@ export function dayTime(value) {
   return new Date(value).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
-// The API gives inStock and maxPerOrder (lower of stock and the per-order limit), not the exact stock.
+// The spec gives inStock and maxPerOrder (lower of stock and the per-order limit); the live API gives the exact stock.
 export function stockText(product, limit = 5) {
   if (!product) return { tone: "ok", text: "" };
+  if (typeof product.stock === "number") {
+    if (product.stock <= 0) return { tone: "out", text: "Out of stock" };
+    return product.stock < limit ? { tone: "low", text: `Only ${product.stock} left` } : { tone: "ok", text: "In stock" };
+  }
   if (product.inStock === false || product.maxPerOrder === 0) return { tone: "out", text: "Out of stock" };
   if (product.stockLeft || (product.maxPerOrder && product.maxPerOrder < limit)) return { tone: "low", text: `Only ${product.stockLeft || product.maxPerOrder} left` };
   return { tone: "ok", text: "In stock" };
@@ -100,7 +104,7 @@ export function discountOf(product) {
 export function cardOf(product) {
   return {
     _id: product._id, title: product.title, brand: product.brand, image: product.image || product.images?.[0] || "", sellingPrice: product.sellingPrice, mrp: product.mrp,
-    discountPercent: discountOf(product), inStock: product.inStock !== false, maxPerOrder: product.maxPerOrder ?? 5, rating: product.rating, ratingCount: product.ratingCount,
+    discountPercent: discountOf(product), inStock: product.inStock !== false, stock: product.stock, maxPerOrder: product.maxPerOrder ?? (typeof product.stock === "number" ? Math.min(product.stock, 5) : 5), rating: product.rating, ratingCount: product.ratingCount,
     seller: product.seller || null,
   };
 }

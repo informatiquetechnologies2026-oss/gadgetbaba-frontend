@@ -52,7 +52,7 @@ function LogisticsDesk() {
                       <td><strong>{item.name}</strong></td>
                       <td><code>{item.code}</code></td>
                       <td>{item.contactPhone || "—"}</td>
-                      <td className="wrap"><small>{item.trackingUrlTemplate}</small></td>
+                      <td><small className="url-cell" title={item.trackingUrlTemplate}>{item.trackingUrlTemplate}</small></td>
                       <td><Pill status={item.isActive !== false} /></td>
                     </tr>
                   ))}

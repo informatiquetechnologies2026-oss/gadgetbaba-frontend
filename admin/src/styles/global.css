@@ -146,5 +146,22 @@ table tr.total-row td { font-weight: 800; border-top: 2px solid var(--line); }
 }
 
 /* Vendors: executive picker in a table cell, and checkboxes in the toolbar */
-.inline-select { height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: white; font: inherit; font-weight: 500; max-width: 180px; }
+.inline-select { height: 36px; padding: 0 8px; min-width: 150px; border: 1px solid var(--line); border-radius: 8px; background: white; font: inherit; font-weight: 500; max-width: 220px; }
 .toolbar > .check { align-self: center; padding: 0 4px; white-space: nowrap; }
+
+/* Selects: one chevron with room for it, instead of each browser's own arrow. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236b7280' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 12px 8px !important;
+  cursor: pointer;
+}
+select:disabled { cursor: not-allowed; opacity: .6; }
+
+/* A button row straight after a field needs its own space. */
+.field + .btn, .field + .row-actions, .field + .btn--block { margin-top: 14px; }
+.url-cell { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

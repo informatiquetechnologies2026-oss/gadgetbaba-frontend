@@ -90,3 +90,27 @@ export function normalizePaymentStart(start) {
   const redirectUrl = start.phonepe?.redirectUrl || start.redirectUrl;
   return { ...start, phonepe: { ...(start.phonepe || {}), redirectUrl } };
 }
+
+// Products: the live API sends images: [url] (or [{ url }]), stock and ratingAverage.
+// The pages read image, inStock and rating; stockText reads stock when it is there.
+export function normalizeProduct(product) {
+  if (!product || typeof product !== "object") return product;
+  const images = Array.isArray(product.images) ? product.images.map((item) => (typeof item === "string" ? item : item?.url)).filter(Boolean) : product.images;
+  const stock = typeof product.stock === "number" ? product.stock : null;
+  return {
+    ...product,
+    images,
+    image: product.image || images?.[0] || "",
+    // Live sends stock and ratingAverage; the pages read inStock, maxPerOrder and rating.
+    inStock: product.inStock ?? (stock === null ? undefined : stock > 0),
+    rating: product.rating ?? product.ratingAverage,
+  };
+}
+
+export const normalizeProducts = (rows) => (Array.isArray(rows) ? rows.map(normalizeProduct) : rows);
+
+// GET /home: every list of products in the feed (deals, newArrivals, bestSellers…).
+export function normalizeHome(data) {
+  if (!data || typeof data !== "object") return data;
+  return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, normalizeProducts(value)]));
+}

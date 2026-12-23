@@ -110,7 +110,7 @@ export default function Footer() {
       </div>
 
       <div className="container footer__bottom">
-        <p>© 2024 GadgetBaba. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} GadgetBaba. All rights reserved.</p>
         <p>
           Made with <span aria-label="love">❤</span> in India
         </p>

@@ -9,7 +9,7 @@ import { Field, PageHead, Pill, Status } from "../components/ui";
 const DOC_HELP = {
   pan_card: "PAN card of the business or owner",
   gst_certificate: "GST registration certificate",
-  cancelled_cheque: "Cancelled cheque for the bank account below",
+  cancelled_cheque: "Cancelled cheque for your payout bank account",
 };
 
 const MISSING_TEXT = { gstin: "GSTIN", pan: "PAN", bankAccount: "Bank account" };
@@ -134,7 +134,7 @@ export default function Kyc() {
           <ol className="timeline">
             {[...kyc.kycHistory].reverse().map((entry, index) => (
               <li key={index}>
-                <strong>{label(entry.status)}</strong> <span className="muted">by {label(entry.by)} · {dayTime(entry.timestamp)}</span>
+                <strong>{label(entry.status)}</strong> <span className="muted">by {byWhom(entry)} · {dayTime(entry.timestamp)}</span>
                 {entry.remarks ? <p>{entry.remarks}</p> : null}
               </li>
             ))}
@@ -143,4 +143,10 @@ export default function Kyc() {
       ) : null}
     </>
   );
+}
+
+// Live history stores the user id in "by"; the spec stores a role. Never show a raw id.
+function byWhom(entry) {
+  if (!/^[a-f0-9]{24}$/i.test(String(entry.by || ""))) return label(entry.by);
+  return entry.status === "submitted" ? "you" : "GadgetBaba";
 }
