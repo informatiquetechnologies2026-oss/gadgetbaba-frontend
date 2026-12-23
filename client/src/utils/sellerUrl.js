@@ -1,11 +1,11 @@
-// Set VITE_SELLER_URL at build time to override. Otherwise the live site uses
-// the "seller." subdomain of whatever domain it is served from.
+// The seller panel lives at /seller on the same domain. Set VITE_SELLER_URL at build
+// time to point somewhere else. Locally it runs on its own dev server.
 function sellerBase() {
   const configured = import.meta.env.VITE_SELLER_URL;
   if (configured) return configured.replace(/\/+$/, "");
-  const { protocol, hostname } = window.location;
-  if (hostname === "localhost" || hostname === "127.0.0.1") return "http://localhost:5176";
-  return `${protocol}//seller.${hostname.replace(/^www\./, "")}`;
+  const { protocol, hostname, origin } = window.location;
+  if (import.meta.env.DEV && (hostname === "localhost" || hostname === "127.0.0.1")) return `${protocol}//${hostname}:5176/seller`;
+  return `${origin}/seller`;
 }
 
 export const sellerRegisterUrl = `${sellerBase()}/register`;
