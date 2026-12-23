@@ -1,23 +1,24 @@
 import { photos } from "./photos";
+import { sellerRegisterUrl } from "../utils/sellerUrl";
 
 export const topLinks = [
-  { label: "Track Order", href: "#track-order" },
-  { label: "Become a Seller", href: "#sell" },
-  { label: "Help Center", href: "#help" },
+  { label: "Track Order", href: "/track" },
+  { label: "Become a Seller", href: sellerRegisterUrl },
+  { label: "Help Center", href: "/help" },
 ];
 
 export const navLinks = [
-  { label: "Mobiles", href: "#mobiles" },
-  { label: "Laptops", href: "#laptops" },
-  { label: "Audio", href: "#audio" },
-  { label: "Smart Watches", href: "#smart-watches" },
-  { label: "Tablets", href: "#tablets" },
-  { label: "TV & Appliances", href: "#tv" },
-  { label: "Cameras", href: "#cameras" },
-  { label: "Gaming", href: "#gaming" },
-  { label: "Accessories", href: "#accessories" },
-  { label: "Home & Lifestyle", href: "#home-lifestyle" },
-  { label: "Deals", href: "#deals" },
+  { label: "Mobiles", href: "/c/mobiles" },
+  { label: "Laptops", href: "/c/laptops" },
+  { label: "Audio", href: "/c/audio" },
+  { label: "Smart Watches", href: "/c/smart-watches" },
+  { label: "Tablets", href: "/c/tablets" },
+  { label: "TV & Appliances", href: "/c/tv" },
+  { label: "Cameras", href: "/c/cameras" },
+  { label: "Gaming", href: "/c/gaming" },
+  { label: "Accessories", href: "/c/accessories" },
+  { label: "Home & Lifestyle", href: "/c/home-lifestyle" },
+  { label: "Deals", href: "/c/deals" },
 ];
 
 export const categories = [
@@ -41,7 +42,7 @@ export const heroSlides = [
     accentLine: 1,
     subtitle: "Latest Technology | Best Prices | Trusted Sellers",
     cta: "Shop Now",
-    href: "#deals",
+    href: "/c/deals",
   },
   {
     id: "deals",
@@ -50,7 +51,7 @@ export const heroSlides = [
     accentLine: 1,
     subtitle: "Grab the best offers on your favourite gadgets.",
     cta: "View All Deals",
-    href: "#deals",
+    href: "/c/deals",
   },
   {
     id: "phones",
@@ -59,7 +60,7 @@ export const heroSlides = [
     accentLine: 1,
     subtitle: "Top Brands | Best Deals | Trusted Sellers",
     cta: "Shop Mobiles",
-    href: "#mobiles",
+    href: "/c/mobiles",
   },
 ];
 
@@ -74,7 +75,7 @@ export const promos = {
   top: [
     {
       id: "phones",
-      href: "#mobiles",
+      href: "/c/mobiles",
       tone: "cream",
       title: "Latest Smartphones",
       text: "Top Brands. Best Deals. Upgrade Today.",
@@ -83,7 +84,7 @@ export const promos = {
     },
     {
       id: "laptops",
-      href: "#laptops",
+      href: "/c/laptops",
       tone: "dark",
       title: "Powerful Laptops for Every Need",
       text: "Work | Study | Play | Create",
@@ -94,7 +95,7 @@ export const promos = {
   bottom: [
     {
       id: "audio",
-      href: "#audio",
+      href: "/c/audio",
       tone: "light",
       title: "Audio",
       text: "Feel the Real Sound",
@@ -103,7 +104,7 @@ export const promos = {
     },
     {
       id: "watches",
-      href: "#smart-watches",
+      href: "/c/smart-watches",
       tone: "sand",
       title: "Smart Watches",
       text: "Track More. Do More.",
@@ -112,7 +113,7 @@ export const promos = {
     },
     {
       id: "gaming",
-      href: "#gaming",
+      href: "/c/gaming",
       tone: "dark",
       title: "Gaming Zone",
       text: "Level Up Your Game",
@@ -122,58 +123,6 @@ export const promos = {
   ],
 };
 
-export const deals = [
-  {
-    id: "iphone-15",
-    name: "Apple iPhone 15 (128GB)",
-    rating: 4.6,
-    reviews: "2k",
-    price: 57999,
-    mrp: 79900,
-    off: 28,
-    image: photos.iphoneDark,
-  },
-  {
-    id: "galaxy-s24",
-    name: "Samsung Galaxy S24",
-    rating: 4.5,
-    reviews: "9k",
-    price: 50999,
-    mrp: 74999,
-    off: 33,
-    image: photos.samsung,
-  },
-  {
-    id: "sony-wh",
-    name: "Sony WH-CH520",
-    rating: 4.4,
-    reviews: "4k",
-    price: 2999,
-    mrp: 4999,
-    off: 40,
-    image: photos.headphones,
-  },
-  {
-    id: "boat-wave",
-    name: "boAt Wave Call Plus",
-    rating: 4.3,
-    reviews: "6k",
-    price: 4499,
-    mrp: 6999,
-    off: 35,
-    image: photos.watch,
-  },
-  {
-    id: "realme-buds",
-    name: "realme Buds T300",
-    rating: 4.0,
-    reviews: "8k",
-    price: 3249,
-    mrp: 4499,
-    off: 28,
-    image: photos.buds,
-  },
-];
 
 export const featured = [
   { id: "mobiles", title: "Mobiles", text: "Latest Smartphones", image: photos.iphoneSilver },

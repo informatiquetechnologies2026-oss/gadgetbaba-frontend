@@ -1,0 +1,9 @@
+# Only used if this folder is served by Apache: send app routes such as /seller/orders to index.html.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /seller/
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+  RewriteRule ^ index.html [L]
+</IfModule>

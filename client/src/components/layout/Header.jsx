@@ -1,23 +1,20 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { categories, navLinks } from "../../data/home";
+import { navLinks } from "../../data/home";
 import { useStore } from "../../context/StoreContext";
 import Logo from "../ui/Logo";
 import Icon from "../ui/Icons";
 
 export default function Header() {
   const navigate = useNavigate();
-  const { query, setQuery, count, wishlist, openAuth, user } = useStore();
+  const { query, setQuery, count, wishlist, openAuth, user, categories } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [catsOpen, setCatsOpen] = useState(false);
 
-  const goSection = (href) => {
-    if (window.location.pathname !== "/") navigate("/");
-    window.setTimeout(() => {
-      const node = href ? document.querySelector(href) : null;
-      if (node) node.scrollIntoView({ behavior: "smooth" });
-      else window.scrollTo({ top: 0, behavior: "smooth" });
-    }, 40);
+  const goNav = (href) => {
+    setMenuOpen(false);
+    setCatsOpen(false);
+    navigate(href);
   };
 
   useEffect(() => {
@@ -28,7 +25,12 @@ export default function Header() {
 
   const onSearch = (event) => {
     event.preventDefault();
-    goSection("#deals");
+    const term = query.trim();
+    if (!term) {
+      navigate("/");
+      return;
+    }
+    navigate(`/search?q=${encodeURIComponent(term)}`);
   };
 
   return (
@@ -60,12 +62,16 @@ export default function Header() {
         </form>
 
         <div className="header__actions">
-          <button className="header__login" type="button" onClick={() => openAuth("login")}>
+          <button
+            className="header__login"
+            type="button"
+            onClick={() => (user ? navigate("/account") : openAuth("login"))}
+          >
             <Icon name="user" />
             <span>{user ? user.name : "Login / Sign Up"}</span>
           </button>
 
-          <button className="header__wish" type="button" onClick={() => goSection("#deals")}>
+          <button className="header__wish" type="button" onClick={() => navigate("/wishlist")}>
             <span className="header__cart-icon">
               <Icon name="heart" />
               {wishlist.length ? <span className="count-badge">{wishlist.length}</span> : null}
@@ -98,17 +104,32 @@ export default function Header() {
             {catsOpen ? (
               <ul className="cats__menu">
                 {categories.map((category) => (
-                  <li key={category.id}>
+                  <li key={category._id}>
                     <a
-                      href={`#${category.id}`}
+                      href={`/c/${category.slug}`}
                       onClick={(event) => {
                         event.preventDefault();
-                        setCatsOpen(false);
-                        goSection(`#${category.id}`);
+                        goNav(`/c/${category.slug}`);
                       }}
                     >
-                      {category.label}
+                      {category.name}
                     </a>
+                    {(category.children || []).length > 1 ? (
+                      <span className="cats__subs">
+                        {category.children.map((child) => (
+                          <a
+                            key={child._id}
+                            href={`/c/${category.slug}?sub=${child.slug}`}
+                            onClick={(event) => {
+                              event.preventDefault();
+                              goNav(`/c/${category.slug}?sub=${child.slug}`);
+                            }}
+                          >
+                            {child.name}
+                          </a>
+                        ))}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -122,8 +143,7 @@ export default function Header() {
                   href={link.href}
                   onClick={(event) => {
                     event.preventDefault();
-                    setMenuOpen(false);
-                    goSection(link.href);
+                    goNav(link.href);
                   }}
                 >
                   {link.label}

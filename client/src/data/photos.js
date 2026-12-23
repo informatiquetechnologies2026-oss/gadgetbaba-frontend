@@ -2,7 +2,7 @@ const shot = (id, width = 900) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=80`;
 
 export const photos = {
-  iphoneDark: shot("photo-1695048133142-1a20484d2569", 700),
+  iphoneDark: shot("photo-1592750475338-74b7b21085ab", 700),
   iphoneSilver: shot("photo-1510557880182-3d4d3cba35a5", 700),
   iphoneBlue: shot("photo-1592899677977-9c10ca588bbd", 700),
   iphonePurple: shot("photo-1678685888221-cda773a3dcdb", 700),
@@ -20,7 +20,7 @@ export const photos = {
   cables: shot("photo-1583863788434-e58a36330cf0", 800),
   smartHome: shot("photo-1558002038-1055907df827", 800),
   lifestyle: shot("photo-1594035910387-fea47794261f", 800),
-  seller: shot("photo-1566576912321-d58ddd7a6088", 1000),
+  seller: shot("photo-1566576721346-d4a3b4eaeb55", 1000),
   pixel: shot("photo-1511707171634-5f897ff02aa9", 700),
   airdopes: shot("photo-1590658268037-6bf12165a8df", 700),
 };
