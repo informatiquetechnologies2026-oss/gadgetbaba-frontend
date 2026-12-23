@@ -45,6 +45,7 @@ function OrderList() {
                   <td>
                     <div className="pills">
                       {(order.subOrders || []).map((item) => <Pill key={item._id} status={item.orderStatus} />)}
+                      {!order.subOrders?.length && order.paymentStatus !== "paid" ? <span className="muted">After payment</span> : null}
                     </div>
                   </td>
                   <td>{order.couponCode || "—"}</td>
@@ -113,6 +114,24 @@ function OrderView() {
             </section>
           </div>
           <div className="stack">
+            {!order.subOrders?.length && order.reservedItems?.length ? (
+              <section className="card sub-order">
+                <div className="section-head">
+                  <div>
+                    <h2>Items held for payment</h2>
+                    <p className="muted">Sub-orders go to the sellers once the payment is confirmed.{order.stockReleased ? " The hold has ended and the stock was released." : ""}</p>
+                  </div>
+                </div>
+                <ul className="lines">
+                  {order.reservedItems.map((line, index) => (
+                    <li key={`${line.productId}-${index}`}>
+                      <span>{line.title} × {line.quantity}<small>{inr(line.unitPrice)} each</small></span>
+                      <strong>{inr(line.totalPrice)}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             {(order.subOrders || []).map((item) => (
               <SubOrderCard key={item._id} item={item} canOrders={can("orders", "update")} canShip={canShip} partners={partners.data} onDone={reload} />
             ))}

@@ -1,5 +1,8 @@
+// Whole rupees without decimals; amounts with paise (after a percentage coupon) with two.
 export function inr(value) {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value) || 0);
+  const amount = Math.round((Number(value) || 0) * 100) / 100;
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount);
 }
 
 export function day(value) {

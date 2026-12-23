@@ -68,6 +68,8 @@ function VendorList() {
                     {canUpdate && executives ? (
                       <select className="inline-select" value={vendor.onboardedByExecutiveId?._id || ""} onChange={(event) => assign(vendor, event.target.value)} aria-label={`Executive for ${vendor.storeName}`}>
                         {!vendor.onboardedByExecutiveId ? <option value="">Not assigned</option> : null}
+                        {/* The live API sets the creating admin, who is not a sub-admin, so list them too. */}
+                        {vendor.onboardedByExecutiveId && !executives.some((item) => item._id === vendor.onboardedByExecutiveId._id) ? <option value={vendor.onboardedByExecutiveId._id}>{refName(vendor.onboardedByExecutiveId)}</option> : null}
                         {executives.filter((item) => item.isActive || item._id === vendor.onboardedByExecutiveId?._id).map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
                       </select>
                     ) : refName(vendor.onboardedByExecutiveId)}

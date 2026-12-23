@@ -1,30 +1,39 @@
 import { Link } from "react-router-dom";
+import { USE_MOCK } from "../../api/config";
 
 const sections = [
   {
     id: "faqs",
     title: "FAQs",
-    body: "Orders, payments and returns on this demo store stay in your browser. Refresh keeps them. A real account will sync after the backend is connected.",
+    body: USE_MOCK
+      ? "Orders, payments and returns on this demo store stay in your browser. Refresh keeps them. A real account will sync after the backend is connected."
+      : "Sign in to see your orders, track shipments and request returns. Your cart and wishlist are saved to your account.",
   },
   {
     id: "shipping",
     title: "Shipping Policy",
-    body: "Prepaid orders show free delivery. Status moves from Placed to Delivered on the order page. Live courier tracking arrives with the logistics module.",
+    body: "Each seller ships their part of your order. The order page shows every shipment with its courier and tracking number once it is shipped.",
   },
   {
     id: "returns",
     title: "Return & Refund",
-    body: "You can request cancellation until the order is delivered. Refunds are not processed in this frontend demo.",
+    body: USE_MOCK
+      ? "You can request cancellation until the order is delivered. Refunds are not processed in this frontend demo."
+      : "You can cancel an item before it ships, and request a return from the order page after delivery. Refunds go back to the original payment method once the return is approved.",
   },
   {
     id: "terms",
     title: "Terms & Conditions",
-    body: "GadgetBaba is a multi-vendor marketplace. Prices, coupons and stock on this site are sample data for the customer experience.",
+    body: USE_MOCK
+      ? "GadgetBaba is a multi-vendor marketplace. Prices, coupons and stock on this site are sample data for the customer experience."
+      : "GadgetBaba is a multi-vendor marketplace. Each product is sold and shipped by the seller named on its page.",
   },
   {
     id: "privacy",
     title: "Privacy Policy",
-    body: "Profile, cart and orders are stored locally in this browser under gadgetbaba-customer. Nothing is sent to a server.",
+    body: USE_MOCK
+      ? "Profile, cart and orders are stored locally in this browser under gadgetbaba-customer. Nothing is sent to a server."
+      : "We use your name, contact details and addresses only to process and deliver your orders. Payments are handled by the payment gateway; we never see your card details.",
   },
   {
     id: "contact",
