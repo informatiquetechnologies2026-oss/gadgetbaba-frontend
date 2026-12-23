@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../api/shop";
 import { useStore } from "../../context/StoreContext";
 import { useApi } from "../../hooks/useApi";
@@ -26,12 +26,16 @@ function NotSignedIn({ next }) {
 // each cancelled, tracked and returned on its own.
 export function OrderDetailPage() {
   const { orderId = "" } = useParams();
+  const [params] = useSearchParams();
   const { signedIn, config } = useStore();
   const { data: order, loading, error, reload } = useApi(() => api.order(orderId), orderId, { enabled: signedIn });
   const [current, setCurrent] = useState(null);
   const shown = current || order;
 
   useEffect(() => setCurrent(null), [order]);
+
+  // The live backend sends PhonePe customers back to /orders/:id?gateway=phonepe.
+  if (params.get("gateway") === "phonepe") return <Navigate to={`/payment/return?orderId=${orderId}`} replace />;
 
   if (!signedIn) return <NotSignedIn next={`/orders/${orderId}`} />;
   if (!shown) {
@@ -71,6 +75,7 @@ export function OrderDetailPage() {
 
         <div className="cart-layout">
           <div className="cart-list">
+            {shown.pendingItems?.length ? <PendingItems items={shown.pendingItems} /> : null}
             {shown.subOrders.map((sub, index) => (
               <Shipment key={sub._id} order={shown} sub={sub} index={index} count={shown.subOrders.length} windowDays={config.returnWindowDays} onChange={update} />
             ))}
@@ -282,6 +287,32 @@ function ReturnForm({ order, sub, onClose, onDone }) {
         <button className="btn btn--line" type="button" onClick={onClose}>Cancel</button>
       </div>
     </form>
+  );
+}
+
+// Before payment the live API has no sub-orders yet, only the reserved items.
+function PendingItems({ items }) {
+  return (
+    <section className="panel shipment">
+      <div className="order-card__top">
+        <div>
+          <strong>Items</strong>
+          <p>Sent to the sellers once the payment is confirmed.</p>
+        </div>
+      </div>
+      {items.map((item) => (
+        <div className="mini-line" key={item.productId}>
+          <Shot src={item.image} alt="" />
+          <span>
+            <Link to={`/product/${item.productId}`}>{item.title}</Link>
+            <small>
+              Qty {item.quantity} · {formatInr(item.unitPrice)} each
+            </small>
+          </span>
+          <strong>{formatInr(item.totalPrice)}</strong>
+        </div>
+      ))}
+    </section>
   );
 }
 

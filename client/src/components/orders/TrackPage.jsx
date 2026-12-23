@@ -58,7 +58,7 @@ export default function TrackPage() {
             <div className="order-card__top">
               <div>
                 <strong>{result.orderNumber}</strong>
-                <p>Placed on {day(result.createdAt)}</p>
+                {result.createdAt ? <p>Placed on {day(result.createdAt)}</p> : null}
               </div>
               <span className={`pill ${statusTone(result.status)}`}>{statusLabel(result.status)}</span>
             </div>

@@ -494,6 +494,16 @@ function addressRules(body, partial) {
 }
 const ADDRESS_FIELDS = ["label", "fullName", "phone", "line1", "line2", "landmark", "city", "state", "pincode", "country"];
 
+// Demo data: any current password is accepted, like any password at login.
+route("PATCH", "/auth/change-password", { write: true }, ({ body, user }) => {
+  check([
+    [!str(body.currentPassword, 1), "currentPassword", "currentPassword is required"],
+    [!strongPassword(body.newPassword), "newPassword", PASSWORD_MESSAGE],
+  ]);
+  if (!user.hasPassword) throw new Fail(400, "Current password is incorrect");
+  return ok("Password updated successfully", null);
+});
+
 route("GET", "/me/addresses", {}, ({ db, user }) => ok("Addresses retrieved", myAddresses(db, user)));
 
 route("POST", "/me/addresses", { write: true }, ({ db, body, user }) => {

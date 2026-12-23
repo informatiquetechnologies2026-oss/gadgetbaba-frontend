@@ -68,7 +68,7 @@ export default function AccountPage() {
 function Profile() {
   const { user, setUser, run, openAuth } = useStore();
   const [form, setForm] = useState({ name: user.name || "", email: user.email || "", phone: localPhone(user.phone) });
-  const [password, setPassword] = useState({ next: "", confirm: "" });
+  const [password, setPassword] = useState({ current: "", next: "", confirm: "" });
   const [error, setError] = useState("");
 
   useEffect(() => setForm({ name: user.name || "", email: user.email || "", phone: localPhone(user.phone) }), [user]);
@@ -95,10 +95,14 @@ function Profile() {
     if (!strongPassword(password.next)) return setError(PASSWORD_HINT);
     if (password.next !== password.confirm) return setError("The two passwords do not match.");
     setError("");
-    const result = await run(api.updateProfile({ password: password.next }), user.hasPassword ? "Password changed" : "Password set. You can now log in with it.");
-    if (result?.data) {
-      setUser(result.data);
-      setPassword({ next: "", confirm: "" });
+    // With the current password: PATCH /auth/change-password checks it. Without it (an account
+    // that only ever used OTP): PUT /me/profile sets the first password.
+    const result = password.current
+      ? await run(api.changePassword(password.current, password.next), "Password changed")
+      : await run(api.updateProfile({ password: password.next }), "Password set. You can now log in with it.");
+    if (result) {
+      if (result.data?._id) setUser(result.data);
+      setPassword({ current: "", next: "", confirm: "" });
     }
     return undefined;
   };
@@ -138,9 +142,13 @@ function Profile() {
         </button>
       </form>
 
-      <h2 className="gap-top">{user.hasPassword ? "Change password" : "Set a password"}</h2>
-      {!user.hasPassword ? <p className="hint">You log in with OTP today. Set a password to log in with your email or mobile and a password too.</p> : null}
+      <h2 className="gap-top">Password</h2>
+      <p className="hint">Change your password, or set one if you have only logged in with a code so far.</p>
       <form className="form-grid" onSubmit={savePassword}>
+        <label>
+          Current password
+          <input type="password" value={password.current} onChange={(event) => setPassword((current) => ({ ...current, current: event.target.value }))} autoComplete="current-password" placeholder="Leave empty if you never set one" />
+        </label>
         <div className="form-grid__row">
           <label>
             New password
@@ -153,7 +161,7 @@ function Profile() {
         </div>
         <small className="hint">{PASSWORD_HINT}</small>
         <button className="btn btn--line" type="submit">
-          {user.hasPassword ? "Change password" : "Set password"}
+          Save password
         </button>
       </form>
     </>

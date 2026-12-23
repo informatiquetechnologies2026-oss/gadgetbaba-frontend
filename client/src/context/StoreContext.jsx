@@ -134,9 +134,13 @@ export function StoreProvider({ children }) {
     }
   }, []);
 
+  // Profile replies do not carry the affiliate details, so keep the ones already loaded.
   const keepUser = useCallback((next) => {
-    session.set({ ...session.get(), user: next });
-    setUser(next);
+    setUser((current) => {
+      const merged = next && current && next.affiliate === undefined ? { ...next, affiliate: current.affiliate } : next;
+      session.set({ ...session.get(), user: merged });
+      return merged;
+    });
   }, []);
 
   // Accepts the reply of POST /auth/login or /auth/otp/verify (login, register).
@@ -164,13 +168,13 @@ export function StoreProvider({ children }) {
       write(GUEST_CART, []);
       write(GUEST_WISH, []);
       setGuestLines([]);
-      await reloadWishlist();
+      await Promise.all([reloadWishlist(), refreshUser()]);
       setAuthOpen(false);
       const dest = authNext;
       setAuthNext("");
       return dest;
     },
-    [authNext, notify, reloadCart, reloadWishlist]
+    [authNext, notify, refreshUser, reloadCart, reloadWishlist]
   );
 
   const logout = useCallback(async () => {

@@ -229,6 +229,9 @@ export default function ProductPage({ productId }) {
 }
 
 // GET/POST /products/:productId/reviews. Only customers with a delivered order can write one.
+// The reviewer's name: name in the spec; the live API may populate the customer instead.
+const reviewer = (review) => review.name || review.customerName || review.customerId?.name || review.userId?.name || "Customer";
+
 function Reviews({ product }) {
   const { user, openAuth, run } = useStore();
   const [page, setPage] = useState(1);
@@ -301,10 +304,10 @@ function Reviews({ product }) {
           {(data || []).map((review) => (
             <article key={review._id}>
               <header>
-                <span>{review.name.slice(0, 1)}</span>
+                <span>{reviewer(review).slice(0, 1)}</span>
                 <div>
-                  <strong>{review.name}</strong>
-                  {review.verifiedPurchase ? <small>Verified Purchase</small> : null}
+                  <strong>{reviewer(review)}</strong>
+                  {review.verifiedPurchase || review.isVerifiedPurchase ? <small>Verified Purchase</small> : null}
                 </div>
                 <time>{day(review.createdAt)}</time>
               </header>
