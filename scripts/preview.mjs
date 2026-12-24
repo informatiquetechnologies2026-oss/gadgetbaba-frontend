@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = join(rootDir, "dist");
 
-if (!existsSync(join(distDir, "index.html"))) {
+if (!existsSync(join(distDir, "client", "index.html"))) {
   console.error("No combined build found in dist/. Run `npm run build` first.");
   process.exit(1);
 }
@@ -59,7 +59,10 @@ function spaFallback(pathname) {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return join(distDir, "admin", "index.html");
   }
-  return join(distDir, "index.html");
+  if (pathname === "/client" || pathname.startsWith("/client/")) {
+    return join(distDir, "client", "index.html");
+  }
+  return null;
 }
 
 const port = Number.parseInt(process.env.PORT || "4173", 10);
@@ -67,13 +70,18 @@ const host = process.env.HOST || (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
 
 const server = createServer((req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  if (url.pathname === "/") {
+    res.writeHead(302, { Location: `/client/${url.search}` });
+    res.end();
+    return;
+  }
   const staticFile = resolveStatic(url.pathname);
   if (staticFile) {
     const isHtml = extname(staticFile).toLowerCase() === ".html";
     return sendFile(res, staticFile, isHtml ? "no-cache" : "public, max-age=2592000, immutable");
   }
   const fallback = spaFallback(url.pathname);
-  if (existsSync(fallback)) {
+  if (fallback && existsSync(fallback)) {
     return sendFile(res, fallback, "no-cache");
   }
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
@@ -82,7 +90,7 @@ const server = createServer((req, res) => {
 
 server.listen(port, host, () => {
   console.log(`Serving GadgetBaba combined build at http://${host}:${port}`);
-  console.log(`  Shop:   http://${host}:${port}/`);
+  console.log(`  Shop:   http://${host}:${port}/client/`);
   console.log(`  Seller: http://${host}:${port}/seller/`);
   console.log(`  Admin:  http://${host}:${port}/admin/`);
 });
