@@ -65,8 +65,8 @@ function spaFallback(pathname) {
   return null;
 }
 
-const port = Number.parseInt(process.env.PORT || "4173", 10);
-const host = process.env.HOST || (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
+const port = Number(process.env.PORT) || 4173;
+const host = process.env.HOST;
 
 const server = createServer((req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
@@ -88,9 +88,16 @@ const server = createServer((req, res) => {
   res.end("Not Found");
 });
 
-server.listen(port, host, () => {
-  console.log(`Serving GadgetBaba combined build at http://${host}:${port}`);
-  console.log(`  Shop:   http://${host}:${port}/client/`);
-  console.log(`  Seller: http://${host}:${port}/seller/`);
-  console.log(`  Admin:  http://${host}:${port}/admin/`);
-});
+const onListen = () => {
+  const displayHost = host || "localhost";
+  console.log(`Serving GadgetBaba combined build at http://${displayHost}:${port}`);
+  console.log(`  Shop:   http://${displayHost}:${port}/client/`);
+  console.log(`  Seller: http://${displayHost}:${port}/seller/`);
+  console.log(`  Admin:  http://${displayHost}:${port}/admin/`);
+};
+
+if (host) {
+  server.listen(port, host, onListen);
+} else {
+  server.listen(port, onListen);
+}
