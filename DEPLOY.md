@@ -13,7 +13,18 @@ Because the pages and the API share one domain, no CORS setup is needed for them
 
 ## 1. Build
 
-Use Node 20 or newer. `.env.production` in each app sets `VITE_API_URL=/`, which means "the API is on this same domain".
+Use Node 20 or newer (minimum Node 18). `.env.production` in each app sets `VITE_API_URL=/`, which means "the API is on this same domain".
+
+From the repository root, you can install and build all three apps into a single combined `dist/` directory (`dist/` for customer, `dist/seller/` for seller, `dist/admin/` for admin):
+
+```bash
+npm install
+npm run build
+```
+
+To override the API origin at build time (for example, when hosting the combined `dist/` on a static host separate from the backend), set `VITE_API_URL=https://informatiquetechnologies.com` in the environment before `npm run build` and ensure the backend allows CORS for your frontend origin.
+
+You can also still build each app individually:
 
 ```bash
 cd client && npm ci && npm run build && cd ..
@@ -23,7 +34,7 @@ cd admin  && npm ci && npm run build && cd ..
 
 ## 2. Serve from the backend (Express)
 
-Copy the three `dist` folders to the server, for example into `frontend/client`, `frontend/seller` and `frontend/admin`. Add this **after** all `/api/v1` routes and **before** the 404 handler:
+Copy `dist/` (from the root build) or the three `dist` folders to the server, for example into `frontend/client`, `frontend/seller` and `frontend/admin` (or serve `dist/` directly as `frontend/`). Add this **after** all `/api/v1` routes and **before** the 404 handler:
 
 ```js
 const path = require("path");

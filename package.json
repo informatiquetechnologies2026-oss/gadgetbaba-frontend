@@ -1,0 +1,17 @@
+{
+  "name": "gadgetbaba",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "postinstall": "node ./scripts/build.mjs --install-only",
+    "install:apps": "node ./scripts/build.mjs --install",
+    "dev": "node ./scripts/dev.mjs",
+    "build": "node ./scripts/build.mjs",
+    "preview": "node ./scripts/preview.mjs",
+    "start": "node ./scripts/preview.mjs"
+  }
+}
